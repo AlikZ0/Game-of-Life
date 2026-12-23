@@ -29,13 +29,14 @@ atomically applies XP/levels, skill XP, gold (append-only ledger) and energy.
 | Module              | Routes / surface                                  | Responsibility |
 | ------------------- | ------------------------------------------------- | -------------- |
 | `AuthModule`        | `/auth/*`                                          | Email + OAuth login, JWT issue/refresh |
-| `CharacterModule`   | `/character`                                       | Character, progression, `awardRewards` |
+| `CharacterModule`   | `/characters`                                      | Character, progression, `awardRewards` |
 | `SkillsModule`      | `/skills`                                          | Skill tree & skill XP |
 | `QuestsModule`      | `/quests`                                          | Quests + idempotent completions |
 | `BossesModule`      | `/bosses`                                          | Boss goals, damage, rewards |
 | `StreaksModule`     | `/streaks`                                         | Daily streak accounting |
 | `AchievementsModule`| `/achievements`                                    | Achievement catalog & unlocks |
 | `EconomyModule`     | `/shop`, `/inventory`                              | Custom rewards, gold spend, inventory |
+| `ProgressionModule` | —                                                  | What follows a completed quest: guild, duels, season, achievements |
 | `StatsModule`       | `/stats`                                           | Dashboards, life-balance, XP series |
 | `AiCoachModule`     | `/ai-coach`                                        | Rule-based (+ optional LLM) coaching |
 | `SocialModule`      | `/guilds`, `/pvp`                                  | Guilds (chat, missions, leaderboard) + 1v1 duels |
@@ -50,7 +51,7 @@ when the relevant env vars are unset the app degrades gracefully (logs / clear
 
 ## Prerequisites
 
-- Node.js 20+
+- Node.js 22
 - PostgreSQL 14+
 - Redis 6+ (BullMQ queues / worker)
 
@@ -58,7 +59,7 @@ when the relevant env vars are unset the app degrades gracefully (logs / clear
 
 ```bash
 # 1. Install dependencies
-npm install
+npm ci
 
 # 2. Configure environment (see .env.example for every variable)
 cp .env.example .env
@@ -70,19 +71,18 @@ npm run prisma:generate
 npm run prisma:migrate      # dev migrations
 # or, against an existing DB:  npm run prisma:deploy
 
-# 5. Seed reference data (achievements + active season + battle-pass tiers)
-npm run seed
-
-# 6. Run the API
+# 5. Run the API
 npm run start:dev           # watch mode → http://localhost:3000
 ```
 
-Swagger UI is served under the API prefix (see `main.ts`) once the app is up.
+Swagger UI is at http://localhost:3000/docs. The achievement catalog and the current
+season are created on start; `npm run seed` does the same without starting the API,
+and `npm run demo:seed` (with `DEMO_MODE=true`) adds the demo players.
 
 ### Background worker
 
 ```bash
-npm run worker:dev          # BullMQ worker (gamification / notification jobs)
+npm run worker:dev          # BullMQ worker (achievement checks)
 ```
 
 ## Testing
@@ -96,7 +96,8 @@ npm run test:e2e            # e2e tests (test/*.e2e-spec.ts; needs a DB)
 ## Code quality
 
 ```bash
-npm run lint                # ESLint (@typescript-eslint + prettier)
+npm run lint                # ESLint, changes nothing
+npm run lint:fix            # ESLint with fixes
 npm run format              # Prettier write
 ```
 
@@ -104,5 +105,5 @@ npm run format              # Prettier write
 
 All configuration is via environment variables — see **`.env.example`** for the
 full annotated list (app, database, Redis, JWT, OAuth, Stripe, Firebase, AI,
-throttling). Anything left blank simply disables the corresponding optional
+throttling, mail). Anything left blank simply disables the corresponding optional
 integration.

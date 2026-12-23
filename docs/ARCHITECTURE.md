@@ -1,5 +1,9 @@
 # Life Quest — Architecture
 
+> **This is the original design.** Parts of it were built differently or not at all.
+> The current state is in the [README](../README.md), the [API reference](API.md) and
+> the code; where they differ from this document, the code is right.
+
 > System design, Clean Architecture layering, DDD bounded contexts, cross-cutting
 > concerns, technology decisions, and non-functional requirements.
 >

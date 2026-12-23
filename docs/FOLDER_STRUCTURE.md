@@ -1,5 +1,9 @@
 # Life Quest — Folder Structure
 
+> **This is the original design.** Parts of it were built differently or not at all.
+> The current state is in the [README](../README.md), the [API reference](API.md) and
+> the code; where they differ from this document, the code is right.
+
 > Annotated layout for the `backend/` (NestJS, Clean Architecture + DDD) and
 > `mobile/` (Flutter, feature-first Clean Architecture) trees, with rationale for
 > each top-level choice. Module names mirror the bounded contexts in

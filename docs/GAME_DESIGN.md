@@ -1,5 +1,26 @@
 # 🎮 Life Quest — Game Design Bible
 
+> **This is the original design.** Parts of it were built differently or not at all.
+> The current state is in the [README](../README.md), the [API reference](API.md) and
+> the code; where they differ from this document, the code is right.
+
+## 0. Rules in the current version
+
+| Rule | Value |
+|---|---|
+| XP to the next level | `floor(100 × level^1.5)` |
+| Quest base (XP / gold / energy / damage) | daily and one-off 20/10/10/10, weekly 30/15/15/15, monthly 50/25/25/25 |
+| Difficulty (XP, gold) | TRIVIAL 0.5, 0.5 · EASY 0.75, 0.75 · MEDIUM 1, 1 · HARD 1.6, 1.5 · EPIC 2.5, 2.25 |
+| Streak multiplier | grows from 1.05 at 3 days to 1.5 at 100 days |
+| Energy | 100 and more with levels; refills over 24 hours; with too little energy the reward shrinks in proportion |
+| Boss | 10–10,000 HP; reward XP = HP, gold = HP / 2; only quests deal damage |
+| Streak milestones, gold | 3: 25 · 7: 75 · 14: 150 · 30: 400 · 60: 1000 · 100: 2500 · 365: 15000 |
+| Streak freeze | 40 gold or a milestone; up to 3, Premium 5; covers one missed day |
+| Guild | up to 50 members, 3 active missions; mission gold = half the XP target or 10 per quest, split between members, up to 500 each |
+| Duel | 7 days, by XP or quests; the winner gets 200 XP and 100 gold |
+| Battle Pass | one season per quarter, 30 tiers, tier n needs `floor(100 × n^1.4)` season XP |
+| Premium track | cosmetics, potions and freezes; never gold or XP |
+
 > The single source of truth for economy, progression math, and systems.
 > All numbers, enums, and reward reasons are aligned with
 > [`backend/prisma/schema.prisma`](../backend/prisma/schema.prisma). When the code and this

@@ -1,232 +1,119 @@
-# 🚀 Life Quest — Production Deployment
+# Life Quest — Deployment
 
-> How Life Quest runs, from a laptop to a multi-region Kubernetes cluster. The actual
-> Dockerfiles and k8s YAML live in [`infra/`](../infra) and [`backend/`](../backend); this
-> doc is the operational contract they implement. Aligns with the
-> [Roadmap scaling strategy](ROADMAP.md#8-future-scaling-strategy).
+How the backend gets from a laptop to a Kubernetes cluster. The manifests are in
+[`infra/`](../infra), the variables in [`backend/.env.example`](../backend/.env.example).
 
-**Related:** [Roadmap](ROADMAP.md) · [Game Design](GAME_DESIGN.md) · [Wireframes](WIREFRAMES.md)
+## 1. Environments
 
----
+| Environment | Where | How |
+|---|---|---|
+| Demo | one machine | `infra/docker-compose.demo.yml`, see [DEMO.md](DEMO.md) |
+| Development | one machine | `infra/docker-compose.yml` with the override file |
+| Staging | Kubernetes namespace `lifequest-staging` | every push to `main` |
+| Production | Kubernetes namespace `lifequest` | a tag `v*`, after approval in the GitHub environment `production` |
 
-## 1. Environments & 12-Factor Config
+One image serves the API, the worker and the migrations. All configuration comes
+from environment variables; the API refuses to start in production with a short or
+example `JWT_ACCESS_SECRET` or with `CORS_ORIGINS=*`.
 
-| Env | Where | Purpose | Data |
-|-----|-------|---------|------|
-| **local** | `docker compose` on dev machine | development | disposable Postgres/Redis |
-| **staging** | k8s namespace `life-quest-staging` | pre-prod, QA, migration rehearsal | anonymized/seeded |
-| **production** | k8s namespace `life-quest-prod` (multi-AZ) | live | managed Postgres + Redis, backups |
+## 2. Release checklist
 
-**12-factor:** config comes **only** from environment variables — never committed. App is
-stateless (state in Postgres/Redis/object storage); processes are disposable; logs go to
-stdout; dev/prod parity via the same image promoted across envs.
+**Cluster**
 
-| Var | Purpose |
-|-----|---------|
-| `DATABASE_URL` | Postgres (`schema.prisma` datasource) |
-| `DATABASE_REPLICA_URL` | read replica (optional) |
-| `REDIS_URL` | cache + BullMQ |
-| `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` | token signing |
-| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | billing |
-| `APPLE_IAP_SHARED_SECRET` / `GOOGLE_PLAY_SA_JSON` | mobile IAP verification |
-| `FIREBASE_SA_JSON` | FCM push |
-| `AI_COACH_API_KEY` | LLM provider |
-| `NODE_ENV`, `PORT`, `LOG_LEVEL`, `CORS_ORIGINS` | runtime |
+- [ ] ingress-nginx, cert-manager with the ClusterIssuer `letsencrypt-prod`, metrics-server, a CNI that enforces NetworkPolicy
+- [ ] DNS for the API host points at the ingress; the host in both overlays is yours
+- [ ] Secret `lifequest-secrets` with the keys from `infra/k8s/base/secret.example.yaml`
+- [ ] A managed PostgreSQL with backups, or a backup job for the built-in one; a restore has been tried
 
-Secrets are injected from a secret manager (Vault / cloud secrets → k8s `Secret`); a
-`ConfigMap` holds non-secret config. `.env.example` documents every key.
+**GitHub**
 
----
+- [ ] Environments `staging` and `production`, the latter with required reviewers
+- [ ] Secrets `KUBE_CONFIG_STAGING` and `KUBE_CONFIG_PROD` (base64 kubeconfig). Without them the image is built, and the rollout is skipped
 
-## 2. Docker
+**Accounts, each optional**
 
-### 2.1 Multi-stage backend Dockerfile (`backend/Dockerfile`)
+| Feature | Variables | Also needed |
+|---|---|---|
+| Password reset by mail | `SMTP_URL`, `MAIL_FROM` | a sender domain with SPF and DKIM |
+| Google sign-in | `GOOGLE_CLIENT_ID` | OAuth clients for web, Android, iOS |
+| Apple sign-in | `APPLE_CLIENT_ID` | the capability in the App ID |
+| Web subscription | `STRIPE_*` | a webhook to `/api/v1/subscription/webhook` |
+| App Store purchases | `APPLE_SHARED_SECRET`, `APPLE_CLIENT_ID` | a subscription in App Store Connect |
+| Google Play purchases | `GOOGLE_PLAY_*` | a service account with access to orders |
+| Push | `FIREBASE_*` | a Firebase project |
+| Coach texts | `AI_API_KEY` | |
 
-A slim, cache-friendly, non-root production image:
+**Stores and law**
 
-```
-Stage 1 "deps"    node:20-alpine → copy package*.json + prisma → npm ci → prisma generate
-Stage 2 "build"   → copy source → npm run build (dist/) → npm prune --omit=dev
-Stage 3 "runtime" node:20-alpine → copy node_modules, dist, prisma
-                  → USER node (non-root) → EXPOSE 3000
-                  → HEALTHCHECK curl /api/v1/health
-                  → CMD ["node","dist/main.js"]
-```
+- [ ] Privacy policy and terms are published; the client is built with `PRIVACY_POLICY_URL` and `TERMS_URL`
+- [ ] Signing keys for Android and iOS exist and are backed up
+- [ ] Purchases, push and sign-in were tried on real devices
 
-Notes: `prisma generate` in build so the client ships in the image; migrations run as a
-**separate Job/initContainer** (§4), never in `CMD`; `.dockerignore` excludes tests, env,
-node_modules; the image is the single artifact promoted local→staging→prod.
+## 3. Secrets
 
-### 2.2 docker-compose (`infra/docker-compose.yml`)
+Never commit a filled-in Secret. Use Sealed Secrets, SOPS or External Secrets
+Operator. Minimum set: `DATABASE_URL`, `POSTGRES_*` for the built-in database,
+`REDIS_PASSWORD`, `JWT_ACCESS_SECRET`.
 
-Local one-command stack; services mirror the k8s topology so dev/prod parity holds.
-
-| Service | Image | Role |
-|---------|-------|------|
-| `api` | built from `backend/Dockerfile` | NestJS REST + WS |
-| `worker` | same image, `CMD` worker entry | BullMQ gamification/notification/PvP workers |
-| `postgres` | `postgres:16-alpine` | database (named volume) |
-| `redis` | `redis:7-alpine` | cache + queues |
-| `nginx` | `nginx:alpine` | reverse proxy / TLS termination locally |
-
-A one-shot `migrate` service runs `prisma migrate deploy` + seed before `api` starts
-(depends_on with healthchecks). `docker compose up --build` = full local env (README Quick
-Start).
-
----
-
-## 3. Kubernetes (Production)
-
-### 3.1 Topology
-
-```mermaid
-flowchart TB
-    Internet((Internet)) --> ING[Ingress-NGINX + cert-manager TLS]
-    ING --> SVC_API[Service: api ClusterIP]
-    ING --> SVC_WS[Service: ws ClusterIP]
-    SVC_API --> API1[Deployment api - N replicas]
-    SVC_WS --> WS1[Deployment ws - Socket.IO + Redis adapter]
-    API1 --> HPA1{{HPA cpu/mem}}
-    subgraph workers
-      WK[Deployment worker - BullMQ]
-      WK --> HPA2{{HPA queue-depth}}
-    end
-    API1 --> REDIS[(Redis - managed/StatefulSet)]
-    WS1 --> REDIS
-    WK --> REDIS
-    API1 --> PGP[(Postgres primary - RDS/Cloud SQL)]
-    API1 --> PGR[(Postgres read replica)]
-    WK --> PGP
-    subgraph config
-      CM[ConfigMap]
-      SEC[Secret]
-    end
-    CM -.-> API1
-    SEC -.-> API1
-    MIG[[Job: prisma migrate deploy]] --> PGP
-    NP[NetworkPolicies] -.restrict.-> API1
+```bash
+openssl rand -hex 32
 ```
 
-### 3.2 Manifests (in `infra/k8s/`)
+Changing `JWT_ACCESS_SECRET` invalidates access tokens; clients get new ones with
+their refresh token, users stay signed in.
 
-| Manifest | Purpose |
-|----------|---------|
-| `namespace.yaml` | `life-quest-prod` / `-staging` isolation |
-| `configmap.yaml` | non-secret config (log level, CORS, feature flags) |
-| `secret.yaml` (sealed / from secret manager) | DB URL, JWT secrets, Stripe, FCM, IAP keys |
-| `deployment-api.yaml` | NestJS API; readiness `/health/ready`, liveness `/health/live`; resource requests/limits; rolling strategy |
-| `deployment-ws.yaml` | Socket.IO pods (guild chat/PvP live) w/ Redis adapter, session affinity |
-| `deployment-worker.yaml` | BullMQ workers (gamification, notifications, PvP/mission finalize) |
-| `service-api.yaml`, `service-ws.yaml` | ClusterIP services |
-| `ingress.yaml` | Ingress-NGINX + cert-manager (Let's Encrypt TLS), path routing `/api`, `/socket.io` |
-| `hpa-api.yaml`, `hpa-worker.yaml` | HPA: API on CPU/mem, worker on queue depth (KEDA/custom metric) |
-| `postgres-statefulset.yaml` *or* managed RDS | prefer **managed Postgres** in prod; StatefulSet+PVC option for self-host/staging |
-| `redis.yaml` | managed Redis or StatefulSet |
-| `migrate-job.yaml` | `prisma migrate deploy` Job, run pre-cutover |
-| `networkpolicy.yaml` | default-deny; allow api/worker→db/redis, ingress→api/ws only |
-| `pdb.yaml` | PodDisruptionBudget (keep ≥ N api pods during drains) |
-| `servicemonitor.yaml` | Prometheus scrape config |
+## 4. What a rollout does
 
-**Recommendation:** use **managed Postgres (RDS/Cloud SQL)** in prod for backups, HA, and
-replicas out of the box; reserve the StatefulSet for staging/self-hosted.
+`.github/workflows/deploy.yml`:
 
----
+1. builds the image, tags it with the commit or the version and pushes it to GHCR;
+2. writes that tag into the overlay and renders it;
+3. applies everything except the API and the worker, and waits for the Job `migrate`;
+4. applies the API and the worker, and waits for both rollouts.
 
-## 4. CI/CD (GitHub Actions)
+If the migration fails, the old version keeps running. By hand:
 
-```mermaid
-flowchart LR
-    PR[PR / push] --> L[lint + typecheck]
-    L --> T[unit + integration tests]
-    T --> B[docker build]
-    B --> S[scan image - Trivy]
-    S --> P[push to registry :sha]
-    P --> DS[deploy staging]
-    DS --> MIGs[Job: migrate deploy]
-    MIGs --> E2E[smoke / e2e on staging]
-    E2E --> GATE{manual approve / tag}
-    GATE --> DP[deploy prod - rolling]
-    DP --> MIGp[Job: migrate deploy]
-    MIGp --> VerifP[health + smoke]
+```bash
+cd infra/k8s/overlays/prod
+kustomize edit set image ghcr.io/lifequest/api=ghcr.io/<owner>/api:<tag>
+kustomize build . > /tmp/release.yaml
+
+kubectl -n lifequest delete job/migrate --ignore-not-found
+kubectl apply -f /tmp/release.yaml --selector 'app.kubernetes.io/name notin (api, worker)'
+kubectl -n lifequest wait --for=condition=complete job/migrate --timeout=300s
+kubectl apply -f /tmp/release.yaml
+kubectl -n lifequest rollout status deployment/api
+kubectl -n lifequest rollout status deployment/worker
 ```
 
-- **Pipeline:** `lint → test → build → scan → push → deploy staging → migrate → e2e →
-  (approval) → deploy prod → migrate → verify`.
-- **Images** tagged by commit SHA (immutable) + `latest` on main; same image promoted
-  staging→prod (no rebuild).
-- **Migration strategy:** `prisma migrate deploy` runs as a **k8s Job (or initContainer)
-  before app cutover**, never at container start. Migrations are **expand-then-contract**
-  (backward-compatible) so old and new pods coexist during rollout — deploy additive
-  schema first, backfill, then remove old columns in a later release.
-- **Deploy:** `kubectl`/Helm/Argo; rolling update; automatic rollback on failed readiness.
-- Secrets via GitHub OIDC → cloud, not long-lived keys.
+The first apply creates the namespace; the Secret has to exist before the Job can run,
+so on a new cluster create both first.
 
----
+**Rollback:** `kubectl -n lifequest rollout undo deployment/api` and the same for
+`worker`. The schema is not rolled back, so migrations must work with the previous
+version too: add first, move the data, remove in a later release.
 
-## 5. Observability
+**Before the migration `release_hardening`** back up the database: besides new
+columns it cleans up existing rows. See `backend/prisma/migrations/README.md`.
 
-| Concern | Tooling | Detail |
-|---------|---------|--------|
-| **Metrics** | Prometheus + Grafana | RED metrics (rate/errors/duration) per route; queue depth, job latency, DB pool, ledger write rate; business dashboards (activations, completions/min) |
-| **Logs** | stdout → Loki/ELK | structured JSON (pino/nest-winston), request id + user id correlation |
-| **Tracing** | OpenTelemetry → Tempo/Jaeger | trace quest-complete: API→queue→worker→DB |
-| **Healthchecks** | NestJS Terminus | `/health/live` (process), `/health/ready` (DB+Redis reachable) → k8s liveness/readiness probes |
-| **Alerting** | Alertmanager → Slack/PagerDuty | error-rate, p95 latency, queue backlog, DB replica lag, cert expiry |
+## 5. Web client
 
-### Implemented today
+`mobile/web.Dockerfile` builds the web client into an nginx image. The manifests cover
+the backend only: publish the client on any static hosting or run that image, and put
+its origin into `CORS_ORIGINS`.
 
-The API already ships the endpoints the platform scrapes:
+## 6. Operations
 
-- **`GET /metrics`** — Prometheus exposition (excluded from the API prefix and
-  from auth). Exposes default process metrics plus `http_requests_total` and
-  `http_request_duration_seconds{method,route,status}` recorded by a global
-  interceptor (route pattern labels keep cardinality bounded). Point a
-  `ServiceMonitor` / scrape job at it.
-- **`GET /health`** — liveness (process up); **`GET /health/ready`** — readiness
-  with a real DB `SELECT 1` + Redis `PING`, returning per-dependency status.
-- **Structured logs** — pino JSON on stdout with `authorization`/`cookie`
-  redaction; ship stdout to Loki/ELK.
+| What | Where |
+|---|---|
+| Liveness, readiness | `/api/v1/health`, `/api/v1/health/ready`; the worker answers on port 9464 |
+| Metrics | `/metrics` on both; the NetworkPolicy admits the namespace of Prometheus |
+| Logs | JSON on stdout, without tokens and cookies |
+| Scaling | HPA for the API; replicas by hand for the worker |
+| Scheduled jobs | run inside the API; a Redis lock keeps them to one replica |
 
-**Suggested Grafana dashboards:** (1) *API RED* — request rate, error ratio and
-p50/p95/p99 latency from `http_request_duration_seconds`, split by route; (2)
-*Runtime* — event-loop lag, heap, GC from the default metrics; (3) *Gameplay* —
-completions/min and level-ups derived from app counters (extend `MetricsService`
-with business counters as needed).
+Redis holds the job queue and rate limits. Losing it does not lose progress: work that
+follows a completed quest is recorded in PostgreSQL and retried from there.
 
----
-
-## 6. Autoscaling & Zero-Downtime
-
-- **HPA:** API scales on CPU/memory; workers scale on **BullMQ queue depth** (KEDA) so
-  reward-processing spikes (e.g. evening quest rush) absorb elastically.
-- **Rolling deploys:** `maxSurge=1, maxUnavailable=0`; new pods must pass readiness before
-  old drain; `PodDisruptionBudget` protects quorum; `preStop` + `terminationGracePeriod`
-  drain in-flight requests/WS connections.
-- **Zero-downtime migrations:** expand-then-contract (§4) means schema changes never break
-  the pods still serving old code.
-- **Graceful WS:** Socket.IO clients auto-reconnect; sticky sessions + Redis adapter keep
-  guild chat/PvP live across rollouts.
-
----
-
-## 7. Backups, DR, Security
-
-### Backups & DR
-- Managed Postgres: automated daily snapshots + **PITR** (point-in-time recovery, WAL);
-  cross-region snapshot copy.
-- Redis is a **cache/queue** (rebuildable) — not the source of truth; durable jobs use
-  Postgres-backed state where needed.
-- **DR targets:** RPO ≤ 5 min (PITR), RTO ≤ 1 hr (restore + redeploy from image). Quarterly
-  restore drills. Object storage (cosmetic/boss assets) versioned + replicated.
-
-### Security hardening
-- Non-root containers, read-only root FS where possible, dropped Linux capabilities.
-- **NetworkPolicies:** default-deny; only ingress→api/ws and api/worker→db/redis allowed.
-- TLS everywhere (ingress via cert-manager; DB connections TLS-required).
-- Secrets from a manager (Vault/cloud), never in images or Git; rotate JWT/DB creds.
-- Image scanning (Trivy) in CI; dependency audit; SBOM.
-- App-level: JWT access+refresh with rotation & `RefreshToken` revocation, rate limiting,
-  input validation, Stripe/IAP **webhook signature verification + idempotency**,
-  `AuditLog` for sensitive actions, CORS allowlist, security headers via nginx.
-- Least-privilege k8s RBAC + per-service ServiceAccounts.
-- GDPR: data export + account deletion honored end-to-end (see Game Design §13 guardrails).
+Not included: dashboards and alerts, tracing, backups of the built-in PostgreSQL,
+image signing.

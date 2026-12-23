@@ -7,6 +7,7 @@ proxy, and CI/CD workflows.
 ```
 infra/
 ├── docker-compose.yml            # base stack: postgres, redis, api, worker, nginx
+├── docker-compose.demo.yml       # the whole product with sample data (docs/DEMO.md)
 ├── docker-compose.override.yml   # dev conveniences (hot reload, exposed ports)
 ├── nginx/nginx.conf              # reverse proxy (local/dev)
 ├── k8s/
@@ -70,32 +71,8 @@ Manifests use **Kustomize** (`base` + `overlays/staging` + `overlays/prod`).
 - The **Secret** provisioned out-of-band (see below) — it is *not* in the
   kustomization on purpose.
 
-### 1. Provision secrets (never commit plaintext)
-`k8s/base/secret.example.yaml` documents the exact keys the app expects. Use
-one of:
-- **Sealed Secrets** — `kubeseal` the real Secret, commit the SealedSecret.
-- **SOPS + age/KMS** — encrypt `secret.yaml`, decrypt in CI before apply.
-- **External Secrets Operator** — sync from AWS Secrets Manager / Vault / GCP SM.
-
-### 2. Apply an overlay
-```bash
-# Staging
-kubectl apply -k infra/k8s/overlays/staging
-
-# Production
-kubectl apply -k infra/k8s/overlays/prod
-```
-
-### 3. Migrations
-The `migrate` Job runs `npx prisma migrate deploy`. CI (`deploy.yml`) recreates
-and waits on it before the rollout. Manually:
-
-```bash
-kubectl -n lifequest delete job/migrate --ignore-not-found
-kubectl apply -k infra/k8s/overlays/prod
-kubectl -n lifequest wait --for=condition=complete job/migrate --timeout=300s
-kubectl -n lifequest rollout status deployment/api
-```
+The steps, the release checklist and rollback are in
+[docs/DEPLOYMENT.md](../docs/DEPLOYMENT.md).
 
 ### Database in production
 The in-cluster `postgres` StatefulSet is fine for staging/self-hosted, but for
@@ -107,33 +84,9 @@ drop the StatefulSet from the prod overlay.
 
 ## 🔐 Environment variables
 
-Consumed by the API, worker and migrate Job. Non-secret values live in the
-ConfigMap; sensitive ones in the Secret.
-
-| Variable | Required | Source | Description |
-|----------|:--------:|--------|-------------|
-| `NODE_ENV` | ✓ | ConfigMap | `development` / `staging` / `production` |
-| `PORT` | ✓ | ConfigMap | HTTP port (default `3000`) |
-| `API_PREFIX` | ✓ | ConfigMap | Path prefix (`api/v1`) |
-| `DATABASE_URL` | ✓ | **Secret** | Postgres connection string |
-| `REDIS_URL` | ✓ | ConfigMap | Redis connection URL |
-| `REDIS_HOST` / `REDIS_PORT` | ✓ | ConfigMap | Redis host/port (alt to URL) |
-| `JWT_ACCESS_SECRET` | ✓ | **Secret** | Access-token signing secret |
-| `JWT_REFRESH_SECRET` | ✓ | **Secret** | Refresh-token signing secret |
-| `JWT_ACCESS_TTL` | – | ConfigMap | Access token TTL (seconds) |
-| `JWT_REFRESH_TTL` | – | ConfigMap | Refresh token TTL (seconds) |
-| `CORS_ORIGINS` | – | ConfigMap | Comma-separated allowed origins |
-| `THROTTLE_TTL` / `THROTTLE_LIMIT` | – | ConfigMap | Rate limiting |
-| `LOG_LEVEL` | – | ConfigMap | `debug` / `info` / `warn` |
-| `STRIPE_SECRET_KEY` | – | **Secret** | Stripe API key (monetization) |
-| `STRIPE_WEBHOOK_SECRET` | – | **Secret** | Stripe webhook signing secret |
-| `FIREBASE_PROJECT_ID` | – | **Secret** | FCM project id (push) |
-| `FIREBASE_CLIENT_EMAIL` | – | **Secret** | FCM service-account email |
-| `FIREBASE_PRIVATE_KEY` | – | **Secret** | FCM service-account key |
-| `AI_API_KEY` | – | **Secret** | AI Coach provider key |
-
-For local dev these come from `backend/.env` (`env_file` in compose). See
-`backend/.env.example`.
+Every variable is described in `backend/.env.example`. In the cluster, plain values live
+in `k8s/base/configmap.yaml` and secret ones in the Secret documented by
+`k8s/base/secret.example.yaml`. For local work Compose reads `backend/.env`.
 
 ---
 
@@ -147,7 +100,7 @@ For local dev these come from `backend/.env` (`env_file` in compose). See
 - **Rolling updates** with `maxUnavailable: 0` keep the API available during
   deploys; readiness/startup probes gate traffic until `/api/v1/health` is OK.
 - **Redis** is single-writer (`strategy: Recreate`); for durable/HA queues use
-  managed Redis and point `REDIS_URL` at it.
+  managed Redis and point `REDIS_HOST`, `REDIS_PORT` and `REDIS_PASSWORD` at it.
 - **Postgres**: vertical-scale the managed instance and add read replicas as
   needed; the app writes to the primary via `DATABASE_URL`.
 - **NetworkPolicies** enforce default-deny ingress; only ingress-nginx reaches
@@ -159,7 +112,7 @@ For local dev these come from `backend/.env` (`env_file` in compose). See
 
 | Workflow | Trigger | What it does |
 |----------|---------|--------------|
-| `.github/workflows/ci.yml` | PR / push to `main`,`develop` | Node matrix: install, lint, prisma generate, unit + e2e (pg+redis services), build, Docker smoke build; Flutter analyze |
+| `.github/workflows/ci.yml` | PR / push to `main`,`develop` | Install, lint, prisma generate, unit + e2e (pg+redis services), build, Docker smoke build; Flutter analyze, tests and web build |
 | `.github/workflows/deploy.yml` | push to `main` / `v*` tag | Build & push image to GHCR, run migrate Job, `kubectl apply -k` staging (main) or prod (tag) |
 
 `deploy.yml` uses GitHub **Environments** (`staging` / `production`) for

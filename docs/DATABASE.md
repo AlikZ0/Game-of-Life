@@ -1,5 +1,9 @@
 # Life Quest — Database Reference
 
+> **This is the original design.** Parts of it were built differently or not at all.
+> The current state is in the [README](../README.md), the [API reference](API.md) and
+> the code; where they differ from this document, the code is right.
+
 > Persistence strategy and a table-by-table reference for every model in
 > [`backend/prisma/schema.prisma`](../backend/prisma/schema.prisma).
 >

@@ -1,5 +1,9 @@
 # 🎨 Life Quest — Wireframes & UX Flows
 
+> **This is the original design.** Parts of it were built differently or not at all.
+> The current state is in the [README](../README.md), the [API reference](API.md) and
+> the code; where they differ from this document, the code is right.
+
 > Screen-by-screen wireframes, navigation, and user flows. Content aligns with the
 > [Game Design Bible](GAME_DESIGN.md) and [`schema.prisma`](../backend/prisma/schema.prisma).
 > Wireframes are **low-fidelity intent**, not pixel specs — they define layout, hierarchy,

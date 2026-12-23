@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -14,54 +15,75 @@ typedef OnUnauthorized = Future<void> Function();
 /// Configures a [Dio] instance with:
 ///  - base URL / timeouts from [Env]
 ///  - a bearer-token interceptor
+///  - unwrapping of the API's `{ data, meta }` envelope
 ///  - transparent access-token refresh on 401 (single-flight)
 ///  - normalized [ApiException] error mapping
-///  - dev logging
 class DioClient {
   DioClient({
     required SecureStorage secureStorage,
     OnUnauthorized? onUnauthorized,
-  })  : _secureStorage = secureStorage,
-        _onUnauthorized = onUnauthorized {
-    _dio = Dio(
-      BaseOptions(
-        baseUrl: Env.apiBaseUrl,
-        connectTimeout: Env.connectTimeout,
-        receiveTimeout: Env.receiveTimeout,
-        contentType: 'application/json',
-        responseType: ResponseType.json,
-      ),
-    );
-
+    Dio? dio,
+    Dio? refreshDio,
+  }) : _secureStorage = secureStorage,
+       _onUnauthorized = onUnauthorized,
+       _dio = dio ?? Dio(_options),
+       _refreshDio = refreshDio ?? Dio(_options) {
+    _refreshDio.interceptors.add(InterceptorsWrapper(onResponse: _unwrap));
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: _onRequest,
+        onResponse: _unwrap,
         onError: _onError,
       ),
     );
-
     if (Env.enableLogging && kDebugMode) {
       _dio.interceptors.add(
         LogInterceptor(
-          requestBody: true,
-          responseBody: true,
+          requestHeader: false,
+          responseHeader: false,
           logPrint: (o) => debugPrint(o.toString()),
         ),
       );
     }
   }
 
+  static BaseOptions get _options => BaseOptions(
+    baseUrl: Env.apiBaseUrl,
+    connectTimeout: Env.connectTimeout,
+    receiveTimeout: Env.receiveTimeout,
+    contentType: 'application/json',
+    responseType: ResponseType.json,
+  );
+
   final SecureStorage _secureStorage;
   final OnUnauthorized? _onUnauthorized;
-  late final Dio _dio;
+  final Dio _dio;
 
-  /// A separate, interceptor-free Dio used exclusively for the refresh call so
-  /// it can never recurse back into the 401 handler.
-  final Dio _refreshDio = Dio(BaseOptions(baseUrl: Env.apiBaseUrl));
+  /// A separate Dio used exclusively for the refresh call so it can never
+  /// recurse back into the 401 handler.
+  final Dio _refreshDio;
 
-  Completer<String?>? _refreshInFlight;
+  Future<String?>? _refreshInFlight;
 
   Dio get dio => _dio;
+
+  void close() {
+    _dio.close();
+    _refreshDio.close();
+  }
+
+  /// Successful responses arrive as `{ data, meta }`; data sources only ever
+  /// see `data`.
+  static void _unwrap(
+    Response<dynamic> response,
+    ResponseInterceptorHandler handler,
+  ) {
+    final body = response.data;
+    if (body is Map && body.containsKey('data') && body.containsKey('meta')) {
+      response.data = body['data'];
+    }
+    handler.next(response);
+  }
 
   Future<void> _onRequest(
     RequestOptions options,
@@ -80,89 +102,81 @@ class DioClient {
     DioException err,
     ErrorInterceptorHandler handler,
   ) async {
-    final response = err.response;
-    final isAuthError = response?.statusCode == 401;
-    final isRetry = err.requestOptions.extra['retried'] == true;
-    final skipAuth = err.requestOptions.extra['skipAuth'] == true;
-
-    if (isAuthError && !isRetry && !skipAuth) {
-      final newToken = await _refreshAccessToken();
-      if (newToken != null) {
-        try {
-          final clone = await _retry(err.requestOptions, newToken);
-          return handler.resolve(clone);
-        } on DioException catch (e) {
-          return handler.reject(e);
+    final options = err.requestOptions;
+    var error = err;
+    if (err.response?.statusCode == 401 &&
+        options.extra['retried'] != true &&
+        options.extra['skipAuth'] != true) {
+      try {
+        final token = await refreshAccessToken();
+        if (token != null) {
+          options.extra['retried'] = true;
+          return handler.resolve(await _dio.fetch<dynamic>(options));
         }
+      } on DioException catch (e) {
+        error = e;
       }
-      // Refresh failed → force sign-out.
-      await _onUnauthorized?.call();
     }
-
-    handler.reject(
-      DioException(
-        requestOptions: err.requestOptions,
-        response: err.response,
-        type: err.type,
-        error: ApiException.fromDio(err),
-      ),
-    );
+    handler.reject(error.copyWith(error: ApiException.fromDio(error)));
   }
 
-  /// Single-flight refresh: concurrent 401s await one shared refresh call.
-  Future<String?> _refreshAccessToken() {
-    if (_refreshInFlight != null) return _refreshInFlight!.future;
-
-    final completer = Completer<String?>();
-    _refreshInFlight = completer;
-
-    unawaited(_performRefresh().then((token) {
-      completer.complete(token);
-    }).catchError((Object _) {
-      completer.complete(null);
-    }).whenComplete(() {
-      _refreshInFlight = null;
-    }));
-
-    return completer.future;
+  /// An access token that is good for at least another half a minute, or null
+  /// without a session. For connections that authenticate once, e.g. sockets.
+  Future<String?> freshAccessToken() async {
+    final token = await _secureStorage.readAccessToken();
+    if (token == null || token.isEmpty) return null;
+    final expiry = _expiryOf(token);
+    final soon = DateTime.now().add(const Duration(seconds: 30));
+    if (expiry != null && expiry.isAfter(soon)) return token;
+    return refreshAccessToken();
   }
+
+  /// Exchanges the refresh token for a new pair. Concurrent callers share one
+  /// call. Returns null once the session is over; throws if the server can't be
+  /// reached, which must not sign the user out.
+  Future<String?> refreshAccessToken() => _refreshInFlight ??= _performRefresh()
+      .whenComplete(() => _refreshInFlight = null);
 
   Future<String?> _performRefresh() async {
     final refreshToken = await _secureStorage.readRefreshToken();
-    if (refreshToken == null || refreshToken.isEmpty) return null;
-
-    final res = await _refreshDio.post<Map<String, dynamic>>(
-      ApiEndpoints.refresh,
-      data: {'refreshToken': refreshToken},
-    );
-
-    final data = res.data;
-    final access = data?['accessToken'] as String?;
-    final refresh = data?['refreshToken'] as String?;
-    if (access == null) return null;
-
-    await _secureStorage.saveTokens(
-      accessToken: access,
-      refreshToken: refresh ?? refreshToken,
-    );
-    return access;
+    if (refreshToken == null || refreshToken.isEmpty) {
+      await _onUnauthorized?.call();
+      return null;
+    }
+    try {
+      final res = await _refreshDio.post<Map<String, dynamic>>(
+        ApiEndpoints.refresh,
+        data: {'refreshToken': refreshToken},
+      );
+      final access = res.data!['accessToken'] as String;
+      await _secureStorage.saveTokens(
+        accessToken: access,
+        refreshToken: res.data!['refreshToken'] as String,
+      );
+      return access;
+    } on DioException catch (e) {
+      if (e.response?.statusCode != 401) rethrow;
+      // Another browser tab may have refreshed first; its tokens are ours too.
+      final current = await _secureStorage.readRefreshToken();
+      if (current != null && current != refreshToken) {
+        return _secureStorage.readAccessToken();
+      }
+      await _onUnauthorized?.call();
+      return null;
+    }
   }
 
-  Future<Response<dynamic>> _retry(RequestOptions options, String token) {
-    final headers = Map<String, dynamic>.from(options.headers)
-      ..['Authorization'] = 'Bearer $token';
-    return _dio.request<dynamic>(
-      options.path,
-      data: options.data,
-      queryParameters: options.queryParameters,
-      cancelToken: options.cancelToken,
-      options: Options(
-        method: options.method,
-        headers: headers,
-        responseType: options.responseType,
-        contentType: options.contentType,
-        extra: {...options.extra, 'retried': true},
-      ),
-    );
+  static DateTime? _expiryOf(String jwt) {
+    try {
+      final payload = jwt.split('.')[1];
+      final json =
+          jsonDecode(
+                utf8.decode(base64Url.decode(base64Url.normalize(payload))),
+              )
+              as Map<String, dynamic>;
+      return DateTime.fromMillisecondsSinceEpoch((json['exp'] as int) * 1000);
+    } catch (_) {
+      return null;
+    }
   }
 }

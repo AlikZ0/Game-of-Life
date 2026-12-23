@@ -9,24 +9,59 @@ import '../../../../core/widgets/async_value_views.dart';
 import '../../../character/presentation/providers/character_providers.dart';
 import '../providers/economy_providers.dart';
 import '../widgets/shop_reward_card.dart';
+import '../../../../core/l10n/labels.dart';
+import '../../../../core/widgets/feedback.dart';
+import '../../domain/entities/shop_reward.dart';
+import '../widgets/reward_create_sheet.dart';
 
 /// Shop of user-defined real-life rewards, purchasable with earned gold.
 class ShopScreen extends ConsumerWidget {
   const ShopScreen({super.key});
 
-  Future<void> _redeem(BuildContext context, WidgetRef ref, String id) async {
-    try {
-      await ref.read(redeemRewardProvider)(id);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).rewardRedeemed)),
-        );
-      }
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
-      }
-    }
+  Future<void> _redeem(
+    BuildContext context,
+    WidgetRef ref,
+    ShopReward reward,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final sure = await confirm(
+      context,
+      title: l10n.redeemTitle(reward.title),
+      body: l10n.redeemBody(Formatters.count(reward.goldCost)),
+      action: l10n.redeem,
+    );
+    if (!sure || !context.mounted) return;
+    await runAction(context, () async {
+      final result = await ref
+          .read(economyRepositoryProvider)
+          .redeemReward(reward.id);
+      if (result.errorOrNull case final error?) throw error;
+      ref.invalidate(shopRewardsProvider);
+      ref.invalidate(inventoryProvider);
+      ref.invalidate(myCharacterProvider);
+    }, success: l10n.rewardRedeemed);
+  }
+
+  Future<void> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    ShopReward reward,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final sure = await confirm(
+      context,
+      title: l10n.deleteRewardTitle(reward.title),
+      action: l10n.delete,
+      destructive: true,
+    );
+    if (!sure || !context.mounted) return;
+    await runAction(context, () async {
+      final result = await ref
+          .read(economyRepositoryProvider)
+          .deleteReward(reward.id);
+      if (result.errorOrNull case final error?) throw error;
+      ref.invalidate(shopRewardsProvider);
+    });
   }
 
   @override
@@ -45,26 +80,45 @@ class ShopScreen extends ConsumerWidget {
               children: [
                 const Icon(Icons.paid_rounded, color: AppColors.gold, size: 20),
                 const SizedBox(width: 4),
-                Text(Formatters.count(gold),
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(color: AppColors.gold)),
+                Text(
+                  Formatters.count(gold),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall?.copyWith(color: AppColors.gold),
+                ),
               ],
             ),
           ),
         ],
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: null,
+        onPressed: () =>
+            showFormSheet<void>(context, const RewardCreateSheet()),
+        icon: const Icon(Icons.add_rounded),
+        label: Text(l10n.newReward),
+      ),
       body: rewards.when(
         loading: () => const LoadingView(),
-        error: (e, _) => ErrorView(message: e.toString(), onRetry: () => ref.invalidate(shopRewardsProvider)),
+        error: (e, _) => ErrorView(
+          message: l10n.errorText(e),
+          onRetry: () => ref.invalidate(shopRewardsProvider),
+        ),
         data: (list) {
           if (list.isEmpty) {
-            return const EmptyView(
-              title: 'Your shop is empty',
-              subtitle: 'Add real-life rewards (a movie night, a treat) to spend gold on.',
+            return EmptyView(
+              title: l10n.shopEmpty,
+              subtitle: l10n.shopEmptyHint,
               icon: Icons.storefront_rounded,
             );
           }
           return ListView.separated(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              100,
+            ),
             itemCount: list.length,
             separatorBuilder: (_, __) => AppSpacing.vMd,
             itemBuilder: (context, i) {
@@ -72,7 +126,8 @@ class ShopScreen extends ConsumerWidget {
               return ShopRewardCard(
                 reward: r,
                 canAfford: gold >= r.goldCost,
-                onRedeem: () => _redeem(context, ref, r.id),
+                onRedeem: () => _redeem(context, ref, r),
+                onDelete: () => _delete(context, ref, r),
               );
             },
           );

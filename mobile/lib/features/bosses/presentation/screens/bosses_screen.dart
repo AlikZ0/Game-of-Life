@@ -9,6 +9,9 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/async_value_views.dart';
 import '../providers/bosses_providers.dart';
 import '../widgets/boss_card.dart';
+import '../../../../core/l10n/labels.dart';
+import '../../../../core/widgets/feedback.dart';
+import '../widgets/boss_create_sheet.dart';
 
 /// Bosses tab: a two-column gallery of active + defeated bosses.
 class BossesScreen extends ConsumerWidget {
@@ -22,31 +25,43 @@ class BossesScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.navBosses)),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: null,
         backgroundColor: AppColors.tertiary,
-        onPressed: () {},
+        onPressed: () => showFormSheet<void>(context, const BossCreateSheet()),
         icon: const Icon(Icons.add_rounded, color: Colors.white),
-        label: Text(l10n.summonBoss, style: const TextStyle(color: Colors.white)),
+        label: Text(
+          l10n.summonBoss,
+          style: const TextStyle(color: Colors.white),
+        ),
       ),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(bossesProvider),
         child: bosses.when(
           loading: () => const LoadingView(),
-          error: (e, _) => ErrorView(message: e.toString(), onRetry: () => ref.invalidate(bossesProvider)),
+          error: (e, _) => ErrorView(
+            message: l10n.errorText(e),
+            onRetry: () => ref.invalidate(bossesProvider),
+          ),
           data: (list) {
             if (list.isEmpty) {
-              return const EmptyView(
-                title: 'No bosses yet',
-                subtitle: 'Turn a big goal into a boss and defeat it with daily quests.',
+              return EmptyView(
+                title: l10n.bossesEmpty,
+                subtitle: l10n.bossesEmptyHint,
                 icon: Icons.local_fire_department_rounded,
               );
             }
             return GridView.builder(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 100),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.lg,
+                100,
+              ),
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 260,
                 mainAxisSpacing: AppSpacing.md,
                 crossAxisSpacing: AppSpacing.md,
-                childAspectRatio: 0.82,
+                mainAxisExtent: 236,
               ),
               itemCount: list.length,
               itemBuilder: (context, i) {

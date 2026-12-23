@@ -1,0 +1,55 @@
+{
+ "data": [
+  {
+   "key": "programming",
+   "name": "Programming",
+   "share": 0.4093628088426528,
+   "neglected": false
+  },
+  {
+   "key": "fitness",
+   "name": "Fitness",
+   "share": 0.21040312093628089,
+   "neglected": false
+  },
+  {
+   "key": "reading",
+   "name": "Reading",
+   "share": 0.1635890767230169,
+   "neglected": false
+  },
+  {
+   "key": "english",
+   "name": "English",
+   "share": 0.12847854356306893,
+   "neglected": false
+  },
+  {
+   "key": "discipline",
+   "name": "Discipline",
+   "share": 0.08816644993498049,
+   "neglected": false
+  },
+  {
+   "key": "business",
+   "name": "Business",
+   "share": 0,
+   "neglected": true
+  },
+  {
+   "key": "finance",
+   "name": "Finance",
+   "share": 0,
+   "neglected": true
+  },
+  {
+   "key": "leadership",
+   "name": "Leadership",
+   "share": 0,
+   "neglected": true
+  }
+ ],
+ "meta": {
+  "timestamp": "2026-12-23T04:21:24.986Z"
+ }
+}

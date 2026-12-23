@@ -3,8 +3,8 @@ import '../entities/quest.dart';
 import '../entities/quest_reward.dart';
 
 abstract interface class QuestRepository {
-  /// Lists the active quests, optionally filtered by cadence.
-  Future<Result<List<Quest>>> getQuests({String? cadence});
+  /// Lists the active quests.
+  Future<Result<List<Quest>>> getQuests();
 
   Future<Result<Quest>> createQuest(QuestDraft draft);
 

@@ -6,7 +6,7 @@ part 'streak_model.freezed.dart';
 part 'streak_model.g.dart';
 
 @freezed
-class StreakModel with _$StreakModel {
+abstract class StreakModel with _$StreakModel {
   const StreakModel._();
 
   const factory StreakModel({
@@ -16,12 +16,13 @@ class StreakModel with _$StreakModel {
     @JsonKey(name: 'lastActiveDay') String? lastActiveDay,
   }) = _StreakModel;
 
-  factory StreakModel.fromJson(Map<String, dynamic> json) => _$StreakModelFromJson(json);
+  factory StreakModel.fromJson(Map<String, dynamic> json) =>
+      _$StreakModelFromJson(json);
 
   Streak toEntity() => Streak(
-        current: current,
-        longest: longest,
-        freezeCount: freezeCount,
-        lastActiveDay: lastActiveDay,
-      );
+    current: current,
+    longest: longest,
+    freezeCount: freezeCount,
+    lastActiveDay: lastActiveDay,
+  );
 }

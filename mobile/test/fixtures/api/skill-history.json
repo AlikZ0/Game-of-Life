@@ -1,0 +1,318 @@
+{
+ "data": {
+  "skillKey": "programming",
+  "events": [
+   {
+    "id": "cmxzml4ht00bixsqu32rl25yc",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 38,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-12-22T08:00:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht00bexsqu31x9jf5y",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 38,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-12-21T08:07:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht00b9xsqu9sjimkj0",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 38,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-12-20T08:55:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht00b6xsqumqqboyiw",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 38,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-12-19T08:57:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht00b1xsqurfn7z3aq",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 38,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-12-18T08:46:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht00ayxsqum14aeoxp",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 38,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-12-17T08:38:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht00avxsquhrn1kbyu",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 38,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-12-16T08:23:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht00asxsqunosh06oy",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 38,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-12-15T08:46:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht00aoxsquxohb9qpb",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 38,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-12-14T08:16:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht00ajxsqu09g6afqt",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 38,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-12-13T08:14:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht00aexsqumvfj8po2",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 38,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-12-12T08:41:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht00abxsqu6h4a6lxo",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 38,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-12-11T08:53:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht00a6xsqu2vjmltzi",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 38,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-12-10T08:17:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht00a1xsquzsz390yw",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 38,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-12-09T08:03:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht009zxsqu5bzn1m6y",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 38,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-12-08T08:32:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht009vxsqudplixmbi",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 38,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-12-07T08:59:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht009rxsqufjxs3fgf",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 35,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-12-06T08:07:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht009nxsquiz9jl0i0",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 35,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-12-05T08:22:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht009jxsquzpx6dz3x",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 35,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-12-04T08:10:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht009gxsqumqy3hsav",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 35,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-12-03T08:22:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht009cxsqucq9putej",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 35,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-12-02T08:42:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht0097xsqu6lphiuon",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 35,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-12-01T08:00:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht0093xsqugh5ck4qq",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 35,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-11-30T08:24:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht0090xsquvw29in7b",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 34,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-11-29T08:00:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht008wxsquv8oyweey",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 34,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-11-28T08:58:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht008txsquru4xjr95",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 34,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-11-27T08:18:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht008rxsqucrtwxttz",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 34,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-11-26T08:51:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht008mxsquxt5sksdy",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 32,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-11-25T08:49:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht008hxsquawrn97b6",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 32,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-11-24T08:57:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht008dxsqu383umz0e",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 38,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-11-22T08:12:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht0089xsqutr1lordp",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 38,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-11-21T08:15:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht0084xsquhx9c998w",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 35,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-11-20T08:51:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht007zxsquzqd5y1lt",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 35,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-11-19T08:52:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht007vxsqux5j7xw7q",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 35,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-11-18T08:54:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht007rxsqutlklwrxk",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 35,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-11-17T08:13:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht007nxsqudbldzofb",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 35,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-11-16T08:30:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht007ixsquvkzz5u46",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 35,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-11-15T08:04:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht007exsqujbw21uz6",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 35,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-11-14T08:44:00.000Z"
+   },
+   {
+    "id": "cmxzml4ht007axsquzt0vbt3s",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 34,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-11-13T08:13:00.000Z"
+   },
+   {
+    "id": "cmxzml4hs0075xsqu5nta0qjv",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 34,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-11-12T08:53:00.000Z"
+   },
+   {
+    "id": "cmxzml4hs0070xsquxcrfhm6u",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 34,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-11-11T08:04:00.000Z"
+   },
+   {
+    "id": "cmxzml4hs006vxsquujdum7ti",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 34,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-11-10T08:14:00.000Z"
+   },
+   {
+    "id": "cmxzml4hs006sxsqului5bt0o",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 32,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-11-09T08:14:00.000Z"
+   },
+   {
+    "id": "cmxzml4hs006pxsquuzxn953x",
+    "skillId": "cmxzml4gh0002xsquqesbayo3",
+    "amount": 32,
+    "source": "cmxzml4h3001kxsqu6az2eysy",
+    "createdAt": "2026-11-08T08:30:00.000Z"
+   }
+  ]
+ },
+ "meta": {
+  "timestamp": "2026-12-23T04:21:25.041Z"
+ }
+}

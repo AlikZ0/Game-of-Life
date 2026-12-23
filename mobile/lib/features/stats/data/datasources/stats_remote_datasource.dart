@@ -10,17 +10,19 @@ class StatsRemoteDataSource {
   final Dio _dio;
 
   Future<StatsDashboardModel> dashboard() async {
-    final res = await _dio.get<Map<String, dynamic>>(ApiEndpoints.statsDashboard);
-    final data = (res.data?['data'] ?? res.data ?? const {}) as Map<String, dynamic>;
+    final res = await _dio.get<Map<String, dynamic>>(
+      ApiEndpoints.statsDashboard,
+    );
+    final data = res.data!;
     return StatsDashboardModel.fromJson(data);
   }
 
   Future<List<XpPoint>> xpSeries({int days = 30}) async {
-    final res = await _dio.get<Map<String, dynamic>>(
+    final res = await _dio.get<List<dynamic>>(
       ApiEndpoints.statsXpSeries,
       queryParameters: {'days': days},
     );
-    final items = (res.data?['data'] ?? const []) as List<dynamic>;
+    final items = res.data!;
     return items.map((e) {
       final map = e as Map<String, dynamic>;
       return XpPoint(
@@ -31,8 +33,8 @@ class StatsRemoteDataSource {
   }
 
   Future<List<LifeBalanceSlice>> lifeBalance() async {
-    final res = await _dio.get<Map<String, dynamic>>(ApiEndpoints.statsLifeBalance);
-    final items = (res.data?['data'] ?? const []) as List<dynamic>;
+    final res = await _dio.get<List<dynamic>>(ApiEndpoints.statsLifeBalance);
+    final items = res.data!;
     return items.map((e) {
       final map = e as Map<String, dynamic>;
       return LifeBalanceSlice(

@@ -1,0 +1,19 @@
+{
+ "data": {
+  "questId": "cmxzml4h3001kxsqu6az2eysy",
+  "xpAwarded": 42,
+  "goldAwarded": 420,
+  "levelsGained": 1,
+  "newLevel": 8,
+  "goldBalance": 3624,
+  "skillKey": "programming",
+  "bossDamage": 16,
+  "streak": 30,
+  "streakMilestone": 30,
+  "fatigued": false,
+  "bossDefeated": true
+ },
+ "meta": {
+  "timestamp": "2026-12-23T04:21:25.131Z"
+ }
+}

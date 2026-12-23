@@ -9,13 +9,9 @@ class QuestRemoteDataSource {
   const QuestRemoteDataSource(this._dio);
   final Dio _dio;
 
-  Future<List<QuestModel>> list({String? cadence}) async {
-    final res = await _dio.get<Map<String, dynamic>>(
-      ApiEndpoints.quests,
-      queryParameters: {if (cadence != null) 'cadence': cadence},
-    );
-    final items = (res.data?['data'] ?? res.data?['quests'] ?? const []) as List<dynamic>;
-    return items
+  Future<List<QuestModel>> list() async {
+    final res = await _dio.get<List<dynamic>>(ApiEndpoints.quests);
+    return res.data!
         .map((e) => QuestModel.fromJson(e as Map<String, dynamic>))
         .toList(growable: false);
   }
@@ -39,7 +35,9 @@ class QuestRemoteDataSource {
   Future<void> archive(String id) => _dio.delete<void>(ApiEndpoints.quest(id));
 
   Future<QuestRewardModel> complete(String id) async {
-    final res = await _dio.post<Map<String, dynamic>>(ApiEndpoints.completeQuest(id));
+    final res = await _dio.post<Map<String, dynamic>>(
+      ApiEndpoints.completeQuest(id),
+    );
     return QuestRewardModel.fromJson(res.data!);
   }
 }

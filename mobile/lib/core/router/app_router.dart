@@ -27,6 +27,9 @@ import '../../features/streaks/presentation/screens/streaks_screen.dart';
 import '../config/di.dart';
 import 'app_routes.dart';
 import 'home_shell.dart';
+import '../../features/auth/presentation/screens/forgot_password_screen.dart';
+import '../../features/social/presentation/screens/guild_browser_screen.dart';
+import '../widgets/async_value_views.dart';
 
 /// Root + shell navigator keys. The shell key hosts the bottom-nav branches so
 /// pushed detail routes cover the whole screen.
@@ -41,31 +44,41 @@ final routerProvider = Provider<GoRouter>((ref) {
   final refresh = _RouterRefresh(ref);
   ref.onDispose(refresh.dispose);
 
+  // Where the user was heading while the saved session was being checked.
+  String? pending;
+
   return GoRouter(
     navigatorKey: _rootKey,
     initialLocation: AppRoute.quests.path,
     refreshListenable: refresh,
-    debugLogDiagnostics: true,
     redirect: (context, state) {
       final auth = ref.read(authControllerProvider);
       final store = ref.read(localStoreProvider);
       final loc = state.matchedLocation;
 
       // Wait for silent bootstrap before making a decision.
-      if (auth.status == AuthStatus.unknown) return null;
+      final atSplash = loc == AppRoute.splash.path;
+      if (auth.status == AuthStatus.unknown) {
+        if (atSplash) return null;
+        pending = state.uri.toString();
+        return AppRoute.splash.path;
+      }
 
       final onboardingSeen = store.onboardingSeen;
       final atOnboarding = loc == AppRoute.onboarding.path;
-      final atAuth = loc == AppRoute.login.path || loc == AppRoute.register.path;
+      final atAuth = loc.startsWith(AppRoute.login.path);
       final atCreate = loc == AppRoute.characterCreation.path;
 
-      final isLoggedIn = auth.status == AuthStatus.authenticated ||
+      final isLoggedIn =
+          auth.status == AuthStatus.authenticated ||
           auth.status == AuthStatus.needsCharacter;
 
       // Not logged in.
       if (!isLoggedIn) {
         if (!onboardingSeen && !atOnboarding) return AppRoute.onboarding.path;
-        if (onboardingSeen && !atAuth && !atOnboarding) return AppRoute.login.path;
+        if (onboardingSeen && !atAuth && !atOnboarding) {
+          return AppRoute.login.path;
+        }
         return null;
       }
 
@@ -75,10 +88,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
 
       // Fully authenticated — bounce away from auth/onboarding/create.
+      if (atSplash) {
+        final target = pending;
+        pending = null;
+        return target ?? AppRoute.quests.path;
+      }
       if (atAuth || atOnboarding || atCreate) return AppRoute.quests.path;
       return null;
     },
     routes: [
+      GoRoute(
+        path: AppRoute.splash.path,
+        name: AppRoute.splash.name,
+        builder: (_, __) => const Scaffold(body: LoadingView()),
+      ),
       GoRoute(
         path: AppRoute.onboarding.path,
         name: AppRoute.onboarding.name,
@@ -93,6 +116,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'register',
             name: AppRoute.register.name,
             builder: (_, __) => const RegisterScreen(),
+          ),
+          GoRoute(
+            path: 'forgot-password',
+            name: AppRoute.forgotPassword.name,
+            builder: (_, __) => const ForgotPasswordScreen(),
           ),
         ],
       ),
@@ -137,8 +165,9 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: AppRoute.bossDetail.path, // boss/:bossId
                     name: AppRoute.bossDetail.name,
                     parentNavigatorKey: _rootKey,
-                    builder: (_, state) =>
-                        BossDetailScreen(bossId: state.pathParameters['bossId']!),
+                    builder: (_, state) => BossDetailScreen(
+                      bossId: state.pathParameters['bossId']!,
+                    ),
                   ),
                 ],
               ),
@@ -171,6 +200,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       _root(AppRoute.shop, (_, __) => const ShopScreen()),
       _root(AppRoute.streaks, (_, __) => const StreaksScreen()),
       _root(AppRoute.guild, (_, __) => const GuildScreen()),
+      _root(AppRoute.guilds, (_, __) => const GuildBrowserScreen()),
       _root(AppRoute.pvp, (_, __) => const PvpScreen()),
       _root(AppRoute.stats, (_, __) => const StatsScreen()),
       _root(AppRoute.aiCoach, (_, __) => const AiCoachScreen()),
@@ -181,13 +211,15 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 });
 
-GoRoute _root(AppRoute route, Widget Function(BuildContext, GoRouterState) builder) =>
-    GoRoute(
-      path: route.path,
-      name: route.name,
-      parentNavigatorKey: _rootKey,
-      builder: builder,
-    );
+GoRoute _root(
+  AppRoute route,
+  Widget Function(BuildContext, GoRouterState) builder,
+) => GoRoute(
+  path: route.path,
+  name: route.name,
+  parentNavigatorKey: _rootKey,
+  builder: builder,
+);
 
 /// Bridges Riverpod → go_router: notifies the router to re-run `redirect`
 /// whenever auth status or onboarding flag changes.

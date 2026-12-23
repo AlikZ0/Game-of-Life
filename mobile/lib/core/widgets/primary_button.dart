@@ -32,7 +32,10 @@ class PrimaryButton extends StatelessWidget {
               key: ValueKey('loading'),
               height: 22,
               width: 22,
-              child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
+              child: CircularProgressIndicator(
+                strokeWidth: 2.4,
+                color: Colors.white,
+              ),
             )
           : Row(
               key: const ValueKey('label'),
@@ -77,7 +80,9 @@ class PrimaryButton extends StatelessWidget {
               height: 54,
               alignment: Alignment.center,
               width: expand ? double.infinity : null,
-              padding: expand ? null : const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
+              padding: expand
+                  ? null
+                  : const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
               child: child,
             ),
           ),

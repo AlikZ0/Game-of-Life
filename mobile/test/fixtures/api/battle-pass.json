@@ -1,0 +1,541 @@
+{
+ "data": {
+  "season": {
+   "id": "season_2026_q4",
+   "name": "Autumn Season 2026",
+   "startAt": "2026-10-01T00:00:00.000Z",
+   "endAt": "2027-01-01T00:00:00.000Z"
+  },
+  "tiers": [
+   {
+    "id": "cmxzlk2p9000112fjq0264zln",
+    "seasonId": "season_2026_q4",
+    "tier": 1,
+    "xpRequired": 100,
+    "freeReward": {
+     "type": "xp",
+     "amount": 10
+    },
+    "premiumReward": {
+     "name": "Energy Potion",
+     "type": "item",
+     "amount": 1,
+     "refKey": "energy_potion",
+     "itemType": "CONSUMABLE_ENERGY_POTION"
+    }
+   },
+   {
+    "id": "cmxzlk2p9000212fjv6j4na6y",
+    "seasonId": "season_2026_q4",
+    "tier": 2,
+    "xpRequired": 263,
+    "freeReward": {
+     "type": "xp",
+     "amount": 20
+    },
+    "premiumReward": {
+     "name": "Streak Freeze",
+     "type": "item",
+     "amount": 1,
+     "refKey": "streak_freeze",
+     "itemType": "CONSUMABLE_STREAK_FREEZE"
+    }
+   },
+   {
+    "id": "cmxzlk2p9000312fjqswiqzwl",
+    "seasonId": "season_2026_q4",
+    "tier": 3,
+    "xpRequired": 465,
+    "freeReward": {
+     "type": "xp",
+     "amount": 30
+    },
+    "premiumReward": {
+     "name": "Aurora Theme",
+     "type": "item",
+     "amount": 1,
+     "refKey": "theme_aurora",
+     "itemType": "COSMETIC_THEME"
+    }
+   },
+   {
+    "id": "cmxzlk2p9000412fjpz2k0gdu",
+    "seasonId": "season_2026_q4",
+    "tier": 4,
+    "xpRequired": 696,
+    "freeReward": {
+     "type": "xp",
+     "amount": 40
+    },
+    "premiumReward": {
+     "name": "Energy Potion",
+     "type": "item",
+     "amount": 1,
+     "refKey": "energy_potion",
+     "itemType": "CONSUMABLE_ENERGY_POTION"
+    }
+   },
+   {
+    "id": "cmxzlk2p9000512fjwzopcr45",
+    "seasonId": "season_2026_q4",
+    "tier": 5,
+    "xpRequired": 951,
+    "freeReward": {
+     "type": "gold",
+     "amount": 100
+    },
+    "premiumReward": {
+     "name": "Streak Freeze",
+     "type": "item",
+     "amount": 1,
+     "refKey": "streak_freeze",
+     "itemType": "CONSUMABLE_STREAK_FREEZE"
+    }
+   },
+   {
+    "id": "cmxzlk2p9000612fjec7vln3z",
+    "seasonId": "season_2026_q4",
+    "tier": 6,
+    "xpRequired": 1228,
+    "freeReward": {
+     "type": "xp",
+     "amount": 60
+    },
+    "premiumReward": {
+     "name": "Pathfinder",
+     "type": "item",
+     "amount": 1,
+     "refKey": "title_pathfinder",
+     "itemType": "TITLE"
+    }
+   },
+   {
+    "id": "cmxzlk2p9000712fji85jjhwx",
+    "seasonId": "season_2026_q4",
+    "tier": 7,
+    "xpRequired": 1524,
+    "freeReward": {
+     "type": "xp",
+     "amount": 70
+    },
+    "premiumReward": {
+     "name": "Energy Potion",
+     "type": "item",
+     "amount": 1,
+     "refKey": "energy_potion",
+     "itemType": "CONSUMABLE_ENERGY_POTION"
+    }
+   },
+   {
+    "id": "cmxzlk2pa000812fjvm6azks2",
+    "seasonId": "season_2026_q4",
+    "tier": 8,
+    "xpRequired": 1837,
+    "freeReward": {
+     "type": "xp",
+     "amount": 80
+    },
+    "premiumReward": {
+     "name": "Streak Freeze",
+     "type": "item",
+     "amount": 1,
+     "refKey": "streak_freeze",
+     "itemType": "CONSUMABLE_STREAK_FREEZE"
+    }
+   },
+   {
+    "id": "cmxzlk2pa000912fj7v7450g3",
+    "seasonId": "season_2026_q4",
+    "tier": 9,
+    "xpRequired": 2167,
+    "freeReward": {
+     "type": "xp",
+     "amount": 90
+    },
+    "premiumReward": {
+     "name": "Ember Frame",
+     "type": "item",
+     "amount": 1,
+     "refKey": "frame_ember",
+     "itemType": "COSMETIC_FRAME"
+    }
+   },
+   {
+    "id": "cmxzlk2pa000a12fje96wvs29",
+    "seasonId": "season_2026_q4",
+    "tier": 10,
+    "xpRequired": 2511,
+    "freeReward": {
+     "type": "gold",
+     "amount": 200
+    },
+    "premiumReward": {
+     "name": "Energy Potion",
+     "type": "item",
+     "amount": 1,
+     "refKey": "energy_potion",
+     "itemType": "CONSUMABLE_ENERGY_POTION"
+    }
+   },
+   {
+    "id": "cmxzlk2pa000b12fjyz4t8b3a",
+    "seasonId": "season_2026_q4",
+    "tier": 11,
+    "xpRequired": 2870,
+    "freeReward": {
+     "type": "xp",
+     "amount": 110
+    },
+    "premiumReward": {
+     "name": "Streak Freeze",
+     "type": "item",
+     "amount": 1,
+     "refKey": "streak_freeze",
+     "itemType": "CONSUMABLE_STREAK_FREEZE"
+    }
+   },
+   {
+    "id": "cmxzlk2pa000c12fjlvs71a9i",
+    "seasonId": "season_2026_q4",
+    "tier": 12,
+    "xpRequired": 3242,
+    "freeReward": {
+     "type": "xp",
+     "amount": 120
+    },
+    "premiumReward": {
+     "name": "Phoenix Avatar",
+     "type": "item",
+     "amount": 1,
+     "refKey": "avatar_phoenix",
+     "itemType": "COSMETIC_AVATAR"
+    }
+   },
+   {
+    "id": "cmxzlk2pa000d12fj8by0wzdo",
+    "seasonId": "season_2026_q4",
+    "tier": 13,
+    "xpRequired": 3626,
+    "freeReward": {
+     "type": "xp",
+     "amount": 130
+    },
+    "premiumReward": {
+     "name": "Energy Potion",
+     "type": "item",
+     "amount": 1,
+     "refKey": "energy_potion",
+     "itemType": "CONSUMABLE_ENERGY_POTION"
+    }
+   },
+   {
+    "id": "cmxzlk2pa000e12fjbuhbhsng",
+    "seasonId": "season_2026_q4",
+    "tier": 14,
+    "xpRequired": 4023,
+    "freeReward": {
+     "type": "xp",
+     "amount": 140
+    },
+    "premiumReward": {
+     "name": "Streak Freeze",
+     "type": "item",
+     "amount": 1,
+     "refKey": "streak_freeze",
+     "itemType": "CONSUMABLE_STREAK_FREEZE"
+    }
+   },
+   {
+    "id": "cmxzlk2pa000f12fjnwgi6el3",
+    "seasonId": "season_2026_q4",
+    "tier": 15,
+    "xpRequired": 4431,
+    "freeReward": {
+     "type": "gold",
+     "amount": 300
+    },
+    "premiumReward": {
+     "name": "Unbroken",
+     "type": "item",
+     "amount": 1,
+     "refKey": "title_unbroken",
+     "itemType": "TITLE"
+    }
+   },
+   {
+    "id": "cmxzlk2pa000g12fjsxzw8ek0",
+    "seasonId": "season_2026_q4",
+    "tier": 16,
+    "xpRequired": 4850,
+    "freeReward": {
+     "type": "xp",
+     "amount": 160
+    },
+    "premiumReward": {
+     "name": "Energy Potion",
+     "type": "item",
+     "amount": 1,
+     "refKey": "energy_potion",
+     "itemType": "CONSUMABLE_ENERGY_POTION"
+    }
+   },
+   {
+    "id": "cmxzlk2pa000h12fjdndlrdjv",
+    "seasonId": "season_2026_q4",
+    "tier": 17,
+    "xpRequired": 5279,
+    "freeReward": {
+     "type": "xp",
+     "amount": 170
+    },
+    "premiumReward": {
+     "name": "Streak Freeze",
+     "type": "item",
+     "amount": 1,
+     "refKey": "streak_freeze",
+     "itemType": "CONSUMABLE_STREAK_FREEZE"
+    }
+   },
+   {
+    "id": "cmxzlk2pa000i12fjfm02oahr",
+    "seasonId": "season_2026_q4",
+    "tier": 18,
+    "xpRequired": 5719,
+    "freeReward": {
+     "type": "xp",
+     "amount": 180
+    },
+    "premiumReward": {
+     "name": "Obsidian Theme",
+     "type": "item",
+     "amount": 1,
+     "refKey": "theme_obsidian",
+     "itemType": "COSMETIC_THEME"
+    }
+   },
+   {
+    "id": "cmxzlk2pa000j12fje4iifxs7",
+    "seasonId": "season_2026_q4",
+    "tier": 19,
+    "xpRequired": 6169,
+    "freeReward": {
+     "type": "xp",
+     "amount": 190
+    },
+    "premiumReward": {
+     "name": "Energy Potion",
+     "type": "item",
+     "amount": 1,
+     "refKey": "energy_potion",
+     "itemType": "CONSUMABLE_ENERGY_POTION"
+    }
+   },
+   {
+    "id": "cmxzlk2pa000k12fja8xidn1f",
+    "seasonId": "season_2026_q4",
+    "tier": 20,
+    "xpRequired": 6628,
+    "freeReward": {
+     "type": "gold",
+     "amount": 400
+    },
+    "premiumReward": {
+     "name": "Streak Freeze",
+     "type": "item",
+     "amount": 1,
+     "refKey": "streak_freeze",
+     "itemType": "CONSUMABLE_STREAK_FREEZE"
+    }
+   },
+   {
+    "id": "cmxzlk2pa000l12fjn3z92teu",
+    "seasonId": "season_2026_q4",
+    "tier": 21,
+    "xpRequired": 7097,
+    "freeReward": {
+     "type": "xp",
+     "amount": 210
+    },
+    "premiumReward": {
+     "name": "Starlight Frame",
+     "type": "item",
+     "amount": 1,
+     "refKey": "frame_starlight",
+     "itemType": "COSMETIC_FRAME"
+    }
+   },
+   {
+    "id": "cmxzlk2pa000m12fj1s4dti5x",
+    "seasonId": "season_2026_q4",
+    "tier": 22,
+    "xpRequired": 7575,
+    "freeReward": {
+     "type": "xp",
+     "amount": 220
+    },
+    "premiumReward": {
+     "name": "Energy Potion",
+     "type": "item",
+     "amount": 1,
+     "refKey": "energy_potion",
+     "itemType": "CONSUMABLE_ENERGY_POTION"
+    }
+   },
+   {
+    "id": "cmxzlk2pa000n12fjfsi8jemd",
+    "seasonId": "season_2026_q4",
+    "tier": 23,
+    "xpRequired": 8061,
+    "freeReward": {
+     "type": "xp",
+     "amount": 230
+    },
+    "premiumReward": {
+     "name": "Streak Freeze",
+     "type": "item",
+     "amount": 1,
+     "refKey": "streak_freeze",
+     "itemType": "CONSUMABLE_STREAK_FREEZE"
+    }
+   },
+   {
+    "id": "cmxzlk2pa000o12fjx11cp9h3",
+    "seasonId": "season_2026_q4",
+    "tier": 24,
+    "xpRequired": 8556,
+    "freeReward": {
+     "type": "xp",
+     "amount": 240
+    },
+    "premiumReward": {
+     "name": "Dragon Avatar",
+     "type": "item",
+     "amount": 1,
+     "refKey": "avatar_dragon",
+     "itemType": "COSMETIC_AVATAR"
+    }
+   },
+   {
+    "id": "cmxzlk2pa000p12fj7v4qbdso",
+    "seasonId": "season_2026_q4",
+    "tier": 25,
+    "xpRequired": 9059,
+    "freeReward": {
+     "type": "gold",
+     "amount": 500
+    },
+    "premiumReward": {
+     "name": "Energy Potion",
+     "type": "item",
+     "amount": 1,
+     "refKey": "energy_potion",
+     "itemType": "CONSUMABLE_ENERGY_POTION"
+    }
+   },
+   {
+    "id": "cmxzlk2pa000q12fjpy8mjj1n",
+    "seasonId": "season_2026_q4",
+    "tier": 26,
+    "xpRequired": 9571,
+    "freeReward": {
+     "type": "xp",
+     "amount": 260
+    },
+    "premiumReward": {
+     "name": "Streak Freeze",
+     "type": "item",
+     "amount": 1,
+     "refKey": "streak_freeze",
+     "itemType": "CONSUMABLE_STREAK_FREEZE"
+    }
+   },
+   {
+    "id": "cmxzlk2pa000r12fj5rdlu60q",
+    "seasonId": "season_2026_q4",
+    "tier": 27,
+    "xpRequired": 10090,
+    "freeReward": {
+     "type": "xp",
+     "amount": 270
+    },
+    "premiumReward": {
+     "name": "Season Champion",
+     "type": "item",
+     "amount": 1,
+     "refKey": "title_season_champion",
+     "itemType": "TITLE"
+    }
+   },
+   {
+    "id": "cmxzlk2pa000s12fjq7ot67fm",
+    "seasonId": "season_2026_q4",
+    "tier": 28,
+    "xpRequired": 10617,
+    "freeReward": {
+     "type": "xp",
+     "amount": 280
+    },
+    "premiumReward": {
+     "name": "Energy Potion",
+     "type": "item",
+     "amount": 1,
+     "refKey": "energy_potion",
+     "itemType": "CONSUMABLE_ENERGY_POTION"
+    }
+   },
+   {
+    "id": "cmxzlk2pa000t12fjgmhvtknj",
+    "seasonId": "season_2026_q4",
+    "tier": 29,
+    "xpRequired": 11152,
+    "freeReward": {
+     "type": "xp",
+     "amount": 290
+    },
+    "premiumReward": {
+     "name": "Streak Freeze",
+     "type": "item",
+     "amount": 1,
+     "refKey": "streak_freeze",
+     "itemType": "CONSUMABLE_STREAK_FREEZE"
+    }
+   },
+   {
+    "id": "cmxzlk2pa000u12fj14xna47t",
+    "seasonId": "season_2026_q4",
+    "tier": 30,
+    "xpRequired": 11694,
+    "freeReward": {
+     "type": "gold",
+     "amount": 600
+    },
+    "premiumReward": {
+     "name": "Legend Frame",
+     "type": "item",
+     "amount": 1,
+     "refKey": "frame_legend",
+     "itemType": "COSMETIC_FRAME"
+    }
+   }
+  ],
+  "progress": {
+   "xp": 1584,
+   "tier": 7,
+   "isPremium": true,
+   "claimedTiers": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "claimedPremiumTiers": [
+    1,
+    2,
+    3
+   ]
+  }
+ },
+ "meta": {
+  "timestamp": "2026-12-23T04:21:24.933Z"
+ }
+}

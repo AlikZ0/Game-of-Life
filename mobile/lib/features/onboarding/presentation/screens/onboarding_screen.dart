@@ -22,25 +22,25 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   int _index = 0;
 
   List<_OnboardingPage> _buildPages(AppLocalizations l10n) => <_OnboardingPage>[
-        _OnboardingPage(
-          icon: Icons.explore_rounded,
-          color: AppColors.accent,
-          title: l10n.onbTitleQuests,
-          body: l10n.onbBodyQuests,
-        ),
-        _OnboardingPage(
-          icon: Icons.local_fire_department_rounded,
-          color: AppColors.tertiary,
-          title: l10n.onbTitleBosses,
-          body: l10n.onbBodyBosses,
-        ),
-        _OnboardingPage(
-          icon: Icons.groups_rounded,
-          color: AppColors.secondary,
-          title: l10n.onbTitleTogether,
-          body: l10n.onbBodyTogether,
-        ),
-      ];
+    _OnboardingPage(
+      icon: Icons.explore_rounded,
+      color: AppColors.accent,
+      title: l10n.onbTitleQuests,
+      body: l10n.onbBodyQuests,
+    ),
+    _OnboardingPage(
+      icon: Icons.local_fire_department_rounded,
+      color: AppColors.tertiary,
+      title: l10n.onbTitleBosses,
+      body: l10n.onbBodyBosses,
+    ),
+    _OnboardingPage(
+      icon: Icons.groups_rounded,
+      color: AppColors.secondary,
+      title: l10n.onbTitleTogether,
+      body: l10n.onbBodyTogether,
+    ),
+  ];
 
   Future<void> _finish() async {
     await ref.read(localStoreProvider).setOnboardingSeen(true);
@@ -79,7 +79,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               padding: const EdgeInsets.all(AppSpacing.xxl),
               child: PrimaryButton(
                 label: isLast ? l10n.onbBegin : l10n.onbNext,
-                icon: isLast ? Icons.auto_awesome_rounded : Icons.arrow_forward_rounded,
+                icon: isLast
+                    ? Icons.auto_awesome_rounded
+                    : Icons.arrow_forward_rounded,
                 onPressed: () {
                   if (isLast) {
                     _finish();
@@ -126,7 +128,10 @@ class _OnboardingPage extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: RadialGradient(
-                colors: [color.withValues(alpha: 0.35), color.withValues(alpha: 0)],
+                colors: [
+                  color.withValues(alpha: 0.35),
+                  color.withValues(alpha: 0),
+                ],
               ),
             ),
             child: Icon(icon, size: 84, color: color),

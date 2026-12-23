@@ -1,4 +1,4 @@
-import { Controller, Get, Post } from '@nestjs/common';
+import { Controller, Get, Headers, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
@@ -17,8 +17,11 @@ export class AiCoachController {
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Get('analyze')
   @ApiOperation({ summary: 'Analyze habits, weak areas and predict progress' })
-  analyze(@CurrentCharacter() me: CharacterRef) {
-    return this.coach.analyze(me);
+  analyze(
+    @CurrentCharacter() me: CharacterRef,
+    @Headers('accept-language') language?: string,
+  ) {
+    return this.coach.analyze(me, language);
   }
 
   @Post('generate-quests')

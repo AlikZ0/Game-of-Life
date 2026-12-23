@@ -9,7 +9,7 @@ class AchievementRepositoryImpl implements AchievementRepository {
 
   @override
   Future<Result<List<Achievement>>> getAchievements() => guardResult(() async {
-        final models = await _remote.list();
-        return models.map((m) => m.toEntity()).toList();
-      });
+    final models = await _remote.list();
+    return models.map((m) => m.toEntity()).toList();
+  });
 }

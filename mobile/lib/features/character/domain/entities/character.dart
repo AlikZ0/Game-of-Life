@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'character_class.dart';
 
 /// Core domain entity for the player's character. Mirrors the Prisma
@@ -12,6 +10,7 @@ class Character {
     required this.characterClass,
     required this.level,
     required this.xp,
+    required this.xpForNextLevel,
     required this.totalXp,
     required this.gold,
     required this.hp,
@@ -19,6 +18,7 @@ class Character {
     required this.energy,
     required this.maxEnergy,
     this.activeTitle,
+    this.timezone = 'UTC',
   });
 
   final String id;
@@ -30,6 +30,9 @@ class Character {
 
   /// XP earned within the current level.
   final int xp;
+
+  /// XP this level takes in total, from the API.
+  final int xpForNextLevel;
   final int totalXp;
   final int gold;
   final int hp;
@@ -38,9 +41,8 @@ class Character {
   final int maxEnergy;
   final String? activeTitle;
 
-  /// XP required to advance from [level] to the next, using the exponential
-  /// curve defined in the game-design doc: `100 * level^1.5`.
-  int get xpForNextLevel => (100 * math.pow(level, 1.5)).round();
+  /// IANA name; decides when a day ends for quests and streaks.
+  final String timezone;
 
   /// Progress toward the next level, 0..1.
   double get levelProgress {
@@ -50,30 +52,6 @@ class Character {
   }
 
   double get hpFraction => maxHp == 0 ? 0 : (hp / maxHp).clamp(0.0, 1.0);
-  double get energyFraction => maxEnergy == 0 ? 0 : (energy / maxEnergy).clamp(0.0, 1.0);
-
-  Character copyWith({
-    int? level,
-    int? xp,
-    int? totalXp,
-    int? gold,
-    int? hp,
-    int? energy,
-    String? activeTitle,
-  }) =>
-      Character(
-        id: id,
-        name: name,
-        avatarKey: avatarKey,
-        characterClass: characterClass,
-        level: level ?? this.level,
-        xp: xp ?? this.xp,
-        totalXp: totalXp ?? this.totalXp,
-        gold: gold ?? this.gold,
-        hp: hp ?? this.hp,
-        maxHp: maxHp,
-        energy: energy ?? this.energy,
-        maxEnergy: maxEnergy,
-        activeTitle: activeTitle ?? this.activeTitle,
-      );
+  double get energyFraction =>
+      maxEnergy == 0 ? 0 : (energy / maxEnergy).clamp(0.0, 1.0);
 }

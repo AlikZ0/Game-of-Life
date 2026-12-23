@@ -6,23 +6,24 @@ import 'user_model.dart';
 part 'auth_response_model.freezed.dart';
 part 'auth_response_model.g.dart';
 
-/// DTO for `/auth/login`, `/auth/register`, `/auth/oauth/*` responses.
+/// DTO for the token responses of `/auth/*`.
 @freezed
-class AuthResponseModel with _$AuthResponseModel {
+abstract class AuthResponseModel with _$AuthResponseModel {
   const AuthResponseModel._();
 
   const factory AuthResponseModel({
     required UserModel user,
     required String accessToken,
     required String refreshToken,
+    @Default(false) bool hasCharacter,
   }) = _AuthResponseModel;
 
   factory AuthResponseModel.fromJson(Map<String, dynamic> json) =>
       _$AuthResponseModelFromJson(json);
 
   AuthSession toSession() => AuthSession(
-        user: user.toEntity(),
-        accessToken: accessToken,
-        refreshToken: refreshToken,
-      );
+    user: user.copyWith(hasCharacter: hasCharacter).toEntity(),
+    accessToken: accessToken,
+    refreshToken: refreshToken,
+  );
 }

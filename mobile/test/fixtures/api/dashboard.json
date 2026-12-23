@@ -1,0 +1,64 @@
+{
+ "data": {
+  "level": 7,
+  "totalXp": "6115",
+  "gold": 2954,
+  "questsCompleted30d": 112,
+  "activeQuests": 8,
+  "currentStreak": 29,
+  "longestStreak": 29,
+  "skillBalance": [
+   {
+    "key": "programming",
+    "name": "Programming",
+    "level": 4,
+    "totalXp": "1574"
+   },
+   {
+    "key": "fitness",
+    "name": "Fitness",
+    "level": 3,
+    "totalXp": "809"
+   },
+   {
+    "key": "reading",
+    "name": "Reading",
+    "level": 3,
+    "totalXp": "629"
+   },
+   {
+    "key": "english",
+    "name": "English",
+    "level": 3,
+    "totalXp": "494"
+   },
+   {
+    "key": "business",
+    "name": "Business",
+    "level": 1,
+    "totalXp": "0"
+   },
+   {
+    "key": "finance",
+    "name": "Finance",
+    "level": 1,
+    "totalXp": "0"
+   },
+   {
+    "key": "leadership",
+    "name": "Leadership",
+    "level": 1,
+    "totalXp": "0"
+   },
+   {
+    "key": "discipline",
+    "name": "Discipline",
+    "level": 2,
+    "totalXp": "339"
+   }
+  ]
+ },
+ "meta": {
+  "timestamp": "2026-12-23T04:21:24.973Z"
+ }
+}

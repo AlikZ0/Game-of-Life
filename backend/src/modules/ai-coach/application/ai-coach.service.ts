@@ -10,11 +10,28 @@ export interface SuggestedQuest {
   cadence: QuestCadence;
   difficulty: Difficulty;
   skillKey: string;
+  /** Why it is suggested; `rationale` says the same in English. */
+  reason: 'NEGLECTED' | 'STRENGTH';
   rationale: string;
 }
 
+/** Languages of the mobile app. */
+const LANGUAGES: Record<string, string> = {
+  en: 'English',
+  ru: 'Russian',
+  uk: 'Ukrainian',
+  pt: 'Portuguese',
+};
+
 export interface CoachAnalysis {
   summary: string;
+  /**
+   * True when `summary` was written by the LLM in the player's language.
+   * Otherwise it is English, and clients can compose their own from the fields.
+   */
+  aiGenerated: boolean;
+  questsCompleted30d: number;
+  currentStreak: number;
   weakAreas: string[];
   strengths: string[];
   suggestedQuests: SuggestedQuest[];
@@ -38,7 +55,7 @@ export class AiCoachService {
     private readonly llm: LlmClient,
   ) {}
 
-  async analyze(me: CharacterRef): Promise<CoachAnalysis> {
+  async analyze(me: CharacterRef, acceptLanguage = ''): Promise<CoachAnalysis> {
     const [balance, dashboard, series, premium] = await Promise.all([
       this.stats.lifeBalance(me.id),
       this.stats.dashboard(me.id, me.timezone),
@@ -52,22 +69,28 @@ export class AiCoachService {
     const suggestedQuests = this.suggestQuests(balance);
     const predictedLevelIn30d = this.predictLevel(dashboard.level, series);
 
-    let summary = this.buildSummary(dashboard, weak, strengths);
+    const baseSummary = this.buildSummary(dashboard, weak, strengths);
+    let enriched: string | null = null;
 
     // LLM enrichment is a Premium perk: only run it for subscribers, and only
     // when an AI provider key is configured. Free users get the (still useful)
     // rule-based summary above.
     if (premium && this.llm.enabled) {
-      summary = await this.enrichWithLlm(summary, {
+      const language = acceptLanguage.slice(0, 2).toLowerCase();
+      enriched = await this.enrichWithLlm(baseSummary, {
         weak,
         strengths,
         streak: dashboard.currentStreak,
         questsCompleted30d: dashboard.questsCompleted30d,
+        language: LANGUAGES[language] ?? LANGUAGES.en,
       });
     }
 
     return {
-      summary,
+      summary: enriched ?? baseSummary,
+      aiGenerated: enriched !== null,
+      questsCompleted30d: dashboard.questsCompleted30d,
+      currentStreak: dashboard.currentStreak,
       weakAreas: weak,
       strengths,
       suggestedQuests,
@@ -79,9 +102,8 @@ export class AiCoachService {
   /**
    * The Premium LLM path: rewrite the rule-based summary into personalised,
    * empathetic coaching using the configured provider. Only anonymised,
-   * aggregate stats are sent — never identifiers or raw content. Falls back to
-   * the base summary if the provider is unavailable or returns nothing, so it
-   * can never break the free analysis.
+   * aggregate stats are sent — never identifiers or raw content. Null if the
+   * provider is unavailable or returns nothing: the base summary is used then.
    */
   private async enrichWithLlm(
     baseSummary: string,
@@ -90,12 +112,14 @@ export class AiCoachService {
       strengths: string[];
       streak: number;
       questsCompleted30d: number;
+      language: string;
     },
-  ): Promise<string> {
+  ): Promise<string | null> {
     const prompt = [
       'You are a warm, motivating life-RPG coach. Rewrite the stats below into',
       '2-3 sentences of encouraging, concrete, actionable coaching. Address the',
       'player as "you". Do not invent numbers beyond those given.',
+      `Write in ${context.language}.`,
       '',
       `Quests completed in the last 30 days: ${context.questsCompleted30d}`,
       `Current streak: ${context.streak} day(s)`,
@@ -105,12 +129,11 @@ export class AiCoachService {
       `Rule-based summary to improve: "${baseSummary}"`,
     ].join('\n');
 
-    const enriched = await this.llm.complete({
+    return this.llm.complete({
       system: 'You are an encouraging productivity and self-improvement coach.',
       prompt,
       maxTokens: 300,
     });
-    return enriched ?? baseSummary;
   }
 
   /** Generate personalised quests biased toward neglected skills. */
@@ -136,6 +159,7 @@ export class AiCoachService {
       cadence: QuestCadence.DAILY,
       difficulty: t.neglected ? Difficulty.EASY : Difficulty.MEDIUM,
       skillKey: t.key,
+      reason: t.neglected ? 'NEGLECTED' : 'STRENGTH',
       rationale: t.neglected
         ? `${t.name} is under 5% of your recent XP — a small daily habit will rebalance your life.`
         : `Keep the momentum on ${t.name}, one of your strengths.`,
@@ -167,7 +191,7 @@ export class AiCoachService {
       `You've completed ${dashboard.questsCompleted30d} quests in the last 30 days`,
     );
     if (dashboard.currentStreak > 0) {
-      parts.push(`and you're on a ${dashboard.currentStreak}-day streak 🔥`);
+      parts.push(`and you're on a ${dashboard.currentStreak}-day streak.`);
     }
     if (strengths.length) parts.push(`Strengths: ${strengths.join(', ')}.`);
     if (weak.length) {

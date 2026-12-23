@@ -19,13 +19,18 @@ final authRepositoryProvider = Provider<AuthRepository>(
   ),
 );
 
-final loginWithEmailProvider =
-    Provider((ref) => LoginWithEmail(ref.watch(authRepositoryProvider)));
-final registerWithEmailProvider =
-    Provider((ref) => RegisterWithEmail(ref.watch(authRepositoryProvider)));
-final loginWithGoogleProvider =
-    Provider((ref) => LoginWithGoogle(ref.watch(authRepositoryProvider)));
-final loginWithAppleProvider =
-    Provider((ref) => LoginWithApple(ref.watch(authRepositoryProvider)));
-final logoutUseCaseProvider =
-    Provider((ref) => LogoutUseCase(ref.watch(authRepositoryProvider)));
+final loginWithEmailProvider = Provider(
+  (ref) => LoginWithEmail(ref.watch(authRepositoryProvider)),
+);
+final registerWithEmailProvider = Provider(
+  (ref) => RegisterWithEmail(ref.watch(authRepositoryProvider)),
+);
+final loginWithGoogleProvider = Provider(
+  (ref) => LoginWithGoogle(ref.watch(authRepositoryProvider)),
+);
+final loginWithAppleProvider = Provider(
+  (ref) => LoginWithApple(ref.watch(authRepositoryProvider)),
+);
+final logoutUseCaseProvider = Provider(
+  (ref) => LogoutUseCase(ref.watch(authRepositoryProvider)),
+);

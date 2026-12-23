@@ -1,0 +1,7 @@
+{
+ "statusCode": 409,
+ "error": "Conflict",
+ "message": "Quest already completed this period",
+ "timestamp": "2026-12-23T04:21:25.160Z",
+ "path": "/api/v1/quests/cmxzml4h3001kxsqu6az2eysy/complete"
+}

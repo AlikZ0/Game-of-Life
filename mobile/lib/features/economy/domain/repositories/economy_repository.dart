@@ -8,4 +8,17 @@ abstract interface class EconomyRepository {
 
   /// Redeems a reward; resolves with the new gold balance.
   Future<Result<int>> redeemReward(String rewardId);
+
+  Future<Result<void>> createReward({
+    required String title,
+    required int goldCost,
+    int? stock,
+  });
+  Future<Result<void>> deleteReward(String rewardId);
+
+  /// Wears or takes off a cosmetic or title.
+  Future<Result<void>> equip(String itemId, {required bool equipped});
+
+  /// Uses up a consumable or a redeemed reward coupon.
+  Future<Result<void>> use(String itemId);
 }

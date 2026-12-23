@@ -4,7 +4,9 @@ enum AppRoute {
   // Onboarding / auth
   onboarding('/onboarding', 'onboarding'),
   login('/login', 'login'),
+  splash('/splash', 'splash'),
   register('/register', 'register'),
+  forgotPassword('/forgot-password', 'forgot-password'),
   characterCreation('/create-character', 'character-creation'),
 
   // Home shell (bottom nav branches)
@@ -16,12 +18,12 @@ enum AppRoute {
 
   // Detail / pushed routes
   bossDetail('boss/:bossId', 'boss-detail'),
-  questEdit('/quests/edit', 'quest-edit'),
   achievements('/achievements', 'achievements'),
   inventory('/inventory', 'inventory'),
   shop('/shop', 'shop'),
   streaks('/streaks', 'streaks'),
   guild('/guild', 'guild'),
+  guilds('/guilds', 'guilds'),
   pvp('/pvp', 'pvp'),
   stats('/stats', 'stats'),
   aiCoach('/ai-coach', 'ai-coach'),

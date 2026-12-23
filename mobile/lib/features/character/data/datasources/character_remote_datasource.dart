@@ -16,10 +16,24 @@ class CharacterRemoteDataSource {
     required String name,
     required String characterClass,
     required String avatarKey,
+    required String timezone,
   }) async {
     final res = await _dio.post<Map<String, dynamic>>(
       ApiEndpoints.createCharacter,
-      data: {'name': name, 'class': characterClass, 'avatarKey': avatarKey},
+      data: {
+        'name': name,
+        'characterClass': characterClass,
+        'avatarKey': avatarKey,
+        'timezone': timezone,
+      },
+    );
+    return CharacterModel.fromJson(res.data!);
+  }
+
+  Future<CharacterModel> update(Map<String, dynamic> changes) async {
+    final res = await _dio.patch<Map<String, dynamic>>(
+      ApiEndpoints.characterMe,
+      data: changes,
     );
     return CharacterModel.fromJson(res.data!);
   }

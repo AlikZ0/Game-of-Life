@@ -36,7 +36,9 @@ class GlassCard extends StatelessWidget {
 
     final content = DecoratedBox(
       decoration: BoxDecoration(
-        color: gradient == null ? surface.withValues(alpha: blur ? 0.72 : 1) : null,
+        color: gradient == null
+            ? surface.withValues(alpha: blur ? 0.72 : 1)
+            : null,
         gradient: gradient,
         borderRadius: borderRadius,
         border: border
@@ -66,11 +68,7 @@ class GlassCard extends StatelessWidget {
     if (onTap == null) return card;
     return Material(
       color: Colors.transparent,
-      child: InkWell(
-        borderRadius: borderRadius,
-        onTap: onTap,
-        child: card,
-      ),
+      child: InkWell(borderRadius: borderRadius, onTap: onTap, child: card),
     );
   }
 }

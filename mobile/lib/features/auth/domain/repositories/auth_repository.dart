@@ -18,11 +18,20 @@ abstract interface class AuthRepository {
   /// Exchanges a Google id token for a Life Quest session.
   Future<Result<AuthSession>> loginWithGoogle(String idToken);
 
-  /// Exchanges an Apple identity token (+ nonce) for a Life Quest session.
-  Future<Result<AuthSession>> loginWithApple({
-    required String identityToken,
-    String? fullName,
+  /// Exchanges an Apple identity token for a Life Quest session.
+  Future<Result<AuthSession>> loginWithApple(String idToken);
+
+  /// Asks for a password reset code by email.
+  Future<Result<void>> requestPasswordReset(String email);
+
+  Future<Result<void>> resetPassword({
+    required String email,
+    required String code,
+    required String password,
   });
+
+  /// Deletes the account for good. [password] is needed if it has one.
+  Future<Result<void>> deleteAccount(String? password);
 
   /// Returns the current user if a valid session exists, else a failure.
   Future<Result<AuthUser>> currentUser();

@@ -9,9 +9,10 @@ class BattlePassRemoteDataSource {
 
   Future<BattlePassResponseModel> current() async {
     final res = await _dio.get<Map<String, dynamic>>(ApiEndpoints.battlePass);
-    final data = (res.data?['data'] ?? res.data ?? const {}) as Map<String, dynamic>;
+    final data = res.data!;
     return BattlePassResponseModel.fromJson(data);
   }
 
-  Future<void> claim(int tier) => _dio.post<void>(ApiEndpoints.claimBattlePassTier(tier));
+  Future<void> claim(int tier) =>
+      _dio.post<void>(ApiEndpoints.claimBattlePassTier(tier));
 }

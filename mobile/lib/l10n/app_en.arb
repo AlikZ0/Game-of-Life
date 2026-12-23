@@ -1,11 +1,9 @@
 {
   "@@locale": "en",
-
   "appName": "Life Quest",
   "@appName": {
     "description": "The application name / brand mark."
   },
-
   "welcomeBack": "Welcome back, hero",
   "@welcomeBack": {
     "description": "Login screen headline."
@@ -14,7 +12,6 @@
   "@questsWaitingSubtitle": {
     "description": "Login screen sub-headline under the welcome message."
   },
-
   "email": "Email",
   "@email": {
     "description": "Email field label."
@@ -55,7 +52,6 @@
   "@createHero": {
     "description": "Register link label on the login screen."
   },
-
   "emailRequired": "Email is required",
   "@emailRequired": {
     "description": "Validation error when the email field is empty."
@@ -72,7 +68,6 @@
   "@passwordsDoNotMatch": {
     "description": "Validation error when password confirmation does not match."
   },
-
   "createYourHero": "Create your hero",
   "@createYourHero": {
     "description": "Register screen app bar title."
@@ -97,7 +92,6 @@
   "@acceptTermsPrompt": {
     "description": "Snackbar shown when the user submits without accepting the terms."
   },
-
   "heroPreviewName": "Your hero",
   "@heroPreviewName": {
     "description": "Placeholder hero name in the character-creation live preview."
@@ -122,7 +116,6 @@
   "@beginJourney": {
     "description": "Character-creation submit button."
   },
-
   "newQuest": "New quest",
   "@newQuest": {
     "description": "Floating action button to create a quest."
@@ -164,7 +157,6 @@
       }
     }
   },
-
   "quickShop": "Shop",
   "@quickShop": {
     "description": "Dashboard quick action: open the shop."
@@ -177,7 +169,6 @@
   "@quickPass": {
     "description": "Dashboard quick action: open the battle pass."
   },
-
   "navQuests": "Quests",
   "@navQuests": {
     "description": "Bottom navigation label for the quests tab."
@@ -198,7 +189,6 @@
   "@navProfile": {
     "description": "Bottom navigation label for the profile tab."
   },
-
   "settingsTitle": "Settings",
   "@settingsTitle": {
     "description": "Settings screen app bar title."
@@ -263,7 +253,6 @@
   "@languageSystem": {
     "description": "Language option: follow the system language."
   },
-
   "cancel": "Cancel",
   "@cancel": {
     "description": "Generic cancel button."
@@ -280,7 +269,6 @@
   "@loadingError": {
     "description": "Generic error headline shown on failed loads."
   },
-
   "level": "Level {level}",
   "@level": {
     "description": "A character level, e.g. \"Level 12\".",
@@ -299,7 +287,6 @@
       }
     }
   },
-
   "suggestedQuests": "Suggested quests",
   "@suggestedQuests": {
     "description": "AI Coach section header above recommended quests."
@@ -319,10 +306,6 @@
   "dayStreakLabel": "day streak",
   "@dayStreakLabel": {
     "description": "Label under the big streak count on the streak screen header."
-  },
-  "milestoneReward": "Reward: streak freeze + 100 gold",
-  "@milestoneReward": {
-    "description": "Reward description shown for each streak milestone."
   },
   "statisticsTitle": "Statistics",
   "@statisticsTitle": {
@@ -356,10 +339,6 @@
   "guildTitle": "Guild",
   "@guildTitle": {
     "description": "Guild screen app bar title."
-  },
-  "globalLeaderboards": "Global leaderboards",
-  "@globalLeaderboards": {
-    "description": "Social hub row that opens the global leaderboards."
   },
   "pvpArenaTitle": "PvP Arena",
   "@pvpArenaTitle": {
@@ -451,8 +430,12 @@
   "@achievementsUnlocked": {
     "description": "Header showing how many achievements are unlocked.",
     "placeholders": {
-      "count": { "type": "int" },
-      "total": { "type": "int" }
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
     }
   },
   "battlePassNoSeason": "No active season",
@@ -490,5 +473,643 @@
   "onbNext": "Next",
   "@onbNext": {
     "description": "Onboarding next-slide button."
-  }
+  },
+  "none": "None",
+  "close": "Close",
+  "create": "Create",
+  "delete": "Delete",
+  "join": "Join",
+  "send": "Send",
+  "use": "Use",
+  "equip": "Equip",
+  "unequip": "Take off",
+  "claim": "Claim",
+  "manage": "Manage",
+  "you": "You",
+  "gold": "Gold",
+  "fieldRequired": "Required",
+  "minChars": "At least {count} characters",
+  "@minChars": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "numberRange": "A number from {min} to {max}",
+  "@numberRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "descriptionOptional": "Description (optional)",
+  "passwordRequired": "Enter your password",
+  "tryDemo": "Try the demo",
+  "termsOfUse": "Terms of Use",
+  "resetPasswordTitle": "Reset password",
+  "resetPasswordEmailHint": "Enter the email of your account and we will send you a code.",
+  "resetPasswordCodeHint": "Enter the code from the email and a new password.",
+  "resetCode": "Code",
+  "resetCodeInvalid": "The code has 6 digits",
+  "resetCodeSent": "If this email is registered, the code is on its way.",
+  "resetStartOver": "Use another email or get a new code",
+  "newPassword": "New password",
+  "sendCode": "Send code",
+  "savePassword": "Save password",
+  "passwordChanged": "Password changed. You can sign in now.",
+  "deleteAccount": "Delete account",
+  "deleteAccountTitle": "Delete your account?",
+  "deleteAccountBody": "Your hero, quests and progress will be erased for good.",
+  "deleteAccountPasswordHint": "Leave empty if you sign in with Google or Apple.",
+  "accountDeleted": "Account deleted",
+  "notificationsBlocked": "Allow notifications for Life Quest in the device settings.",
+  "difficultyTrivial": "Trivial",
+  "difficultyEasy": "Easy",
+  "difficultyMedium": "Medium",
+  "difficultyHard": "Hard",
+  "difficultyEpic": "Epic",
+  "cadenceDaily": "Daily",
+  "cadenceWeekly": "Weekly",
+  "cadenceMonthly": "Monthly",
+  "cadenceOneOff": "One-off",
+  "classWarrior": "Warrior",
+  "classMage": "Mage",
+  "classRogue": "Rogue",
+  "classRanger": "Ranger",
+  "classPaladin": "Paladin",
+  "classWarriorTagline": "Strength and endurance",
+  "classMageTagline": "Knowledge and focus",
+  "classRogueTagline": "Agility and wit",
+  "classRangerTagline": "Balance and exploration",
+  "classPaladinTagline": "Discipline and honor",
+  "skillProgramming": "Programming",
+  "skillFitness": "Fitness",
+  "skillReading": "Reading",
+  "skillEnglish": "English",
+  "skillBusiness": "Business",
+  "skillFinance": "Finance",
+  "skillLeadership": "Leadership",
+  "skillDiscipline": "Discipline",
+  "questComplete": "Quest complete!",
+  "completeQuest": "Complete the quest",
+  "levelUp": "Level up! You reached level {level}",
+  "@levelUp": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "goldAmount": "{amount} gold",
+  "@goldAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "damageAmount": "{amount} damage",
+  "@damageAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "streakMilestoneReached": "{days} days in a row! Bonus gold is yours",
+  "@streakMilestoneReached": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "fatiguedHint": "Your hero is out of energy, so the reward is smaller. Energy comes back with time.",
+  "claimRewards": "Great!",
+  "questsOtherDays": "Not today",
+  "editQuest": "Edit quest",
+  "questTitle": "Title",
+  "questTitleHint": "e.g. 30 minutes of reading",
+  "questNotes": "Notes (optional)",
+  "questCadence": "How often",
+  "questDifficulty": "Difficulty",
+  "questWeekdays": "On which days",
+  "questSkill": "Skill",
+  "questBoss": "Attacks boss",
+  "createQuest": "Create quest",
+  "titleTooShort": "The name is too short",
+  "deleteQuestTitle": "Delete this quest?",
+  "deleteQuestBody": "Rewards you have earned stay with you.",
+  "xpToNextLevel": "{current} / {total} XP to the next level",
+  "@xpToNextLevel": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "bossName": "Goal",
+  "bossNameHint": "e.g. Launch my project",
+  "bossSize": "How big is it?",
+  "bossSizeHint": "Quests linked to the boss take its health away.",
+  "bossSmall": "A week",
+  "bossMedium": "A month",
+  "bossLarge": "A season",
+  "bossHuge": "A year",
+  "bossDeadline": "Set a deadline (optional)",
+  "bossCreatedHint": "The boss has appeared! Link quests to it to deal damage.",
+  "bossesEmpty": "No bosses yet",
+  "bossesEmptyHint": "Turn a big goal into a boss and defeat it quest by quest.",
+  "bossNoQuests": "No quests attack this boss",
+  "bossNoQuestsHint": "Open a quest and choose this boss in it.",
+  "bossDefeated": "Boss defeated!",
+  "bossDefeatedShort": "Defeated",
+  "bossEscaped": "Got away",
+  "percentDone": "{percent} done",
+  "@percentDone": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "abandonBoss": "Give up",
+  "abandonBossTitle": "Give up on this boss?",
+  "abandonBossBody": "There will be no reward. The quests stay.",
+  "inventoryEmpty": "Nothing here yet",
+  "inventoryEmptyHint": "Items come from the battle pass and from rewards you buy in the shop.",
+  "useItemTitle": "Use “{name}”?",
+  "@useItemTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "itemUsed": "Used: {name}",
+  "@itemUsed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "itemTypeTitle": "Title",
+  "itemTypeCoupon": "Reward coupon",
+  "itemTypeAvatar": "Avatar",
+  "itemTypeTheme": "Hero card theme",
+  "itemTypeFrame": "Hero card frame",
+  "itemTypeConsumable": "Consumable",
+  "itemEnergyPotion": "Energy potion",
+  "itemStreakFreeze": "Streak freeze",
+  "itemThemeAurora": "Aurora theme",
+  "itemThemeObsidian": "Obsidian theme",
+  "itemFrameEmber": "Ember frame",
+  "itemFrameStarlight": "Starlight frame",
+  "itemFrameLegend": "Legend frame",
+  "itemAvatarPhoenix": "Phoenix avatar",
+  "itemAvatarDragon": "Dragon avatar",
+  "titlePathfinder": "Pathfinder",
+  "titleUnbroken": "Unbroken",
+  "titleSeasonChampion": "Season Champion",
+  "shopEmpty": "Your shop is empty",
+  "shopEmptyHint": "Add real-life treats, like a movie night, and buy them with gold.",
+  "newReward": "New reward",
+  "rewardTitle": "Reward",
+  "rewardTitleHint": "e.g. Movie night",
+  "rewardCost": "Price in gold",
+  "rewardStock": "How many times (empty for no limit)",
+  "rewardsLeft": "Left: {count}",
+  "@rewardsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "soldOut": "Sold out",
+  "redeem": "Buy",
+  "redeemTitle": "Buy “{name}”?",
+  "@redeemTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "redeemBody": "Price: {price} gold. The coupon will be in your inventory.",
+  "@redeemBody": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteRewardTitle": "Delete “{name}” from the shop?",
+  "@deleteRewardTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "buyFreeze": "Buy a freeze for {price} gold",
+  "@buyFreeze": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "freezeBought": "The freeze is ready. It will save your streak on a missed day.",
+  "freezeHint": "A freeze covers one missed day by itself. You can hold 3, or 5 with Premium.",
+  "daysToReward": "{days, plural, one{{days} day} other{{days} days}} to the next reward",
+  "@daysToReward": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "inDays": "in {days} d",
+  "@inDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "longestStreak": "Longest",
+  "freezes": "Freezes",
+  "milestoneGold": "Reward: {gold} gold",
+  "@milestoneGold": {
+    "placeholders": {
+      "gold": {
+        "type": "int"
+      }
+    }
+  },
+  "secretAchievement": "Secret",
+  "secretAchievementHint": "Keep playing to find out",
+  "rarityBronze": "Bronze",
+  "raritySilver": "Silver",
+  "rarityGold": "Gold",
+  "rarityLegendary": "Legendary",
+  "achievementUnlocked": "Achievement unlocked: {names}",
+  "@achievementUnlocked": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "achFirstBoss": "First Blood",
+  "achBossHunter": "Boss Hunter",
+  "achGoldHoarder": "Gold Hoarder",
+  "achLegend": "Living Legend",
+  "achUnbreakable": "Unbreakable",
+  "achQuests": "{count, plural, one{{count} quest} other{{count} quests}}",
+  "@achQuests": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "achStreak": "{count}-day streak",
+  "@achStreak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "achLevel": "Level {level}",
+  "@achLevel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "achGoalQuests": "Complete quests: {count}",
+  "@achGoalQuests": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "achGoalStreak": "Days in a row: {count}",
+  "@achGoalStreak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "achGoalLevel": "Reach level {count}",
+  "@achGoalLevel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "achGoalBosses": "Defeat bosses: {count}",
+  "@achGoalBosses": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "achGoalGold": "Earn gold: {count}",
+  "@achGoalGold": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "seasonWinter": "Winter Season {year}",
+  "@seasonWinter": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "seasonSpring": "Spring Season {year}",
+  "@seasonSpring": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "seasonSummer": "Summer Season {year}",
+  "@seasonSummer": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "seasonAutumn": "Autumn Season {year}",
+  "@seasonAutumn": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "tierClaimed": "Rewards of tier {tier} are yours",
+  "@tierClaimed": {
+    "placeholders": {
+      "tier": {
+        "type": "int"
+      }
+    }
+  },
+  "yourGuild": "Your guild",
+  "yourGuildHint": "Chat, shared missions and the weekly leaderboard.",
+  "pvpArenaHint": "Challenge friends to a seven-day duel.",
+  "guildRanking": "Guild ranking",
+  "searchGuilds": "Search by name or tag",
+  "noGuildsFound": "No guilds found",
+  "membersCount": "{count, plural, one{{count} member} other{{count} members}}",
+  "@membersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noGuild": "You're not in a guild yet",
+  "noGuildHint": "Join one or found your own to take on shared missions.",
+  "findGuild": "Find a guild",
+  "createGuild": "Found a guild",
+  "guildName": "Guild name",
+  "guildTag": "Tag",
+  "guildTagRule": "2 to 5 letters or digits",
+  "guildPublic": "Open guild",
+  "guildPublicHint": "Anyone can find it and join. Otherwise only by invite code.",
+  "joinByCode": "Join by code",
+  "inviteCode": "Invite code",
+  "copyInviteCode": "Copy invite code",
+  "inviteCodeCopied": "Invite code copied: {code}",
+  "@inviteCodeCopied": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveGuild": "Leave the guild",
+  "leaveGuildTitle": "Leave the guild?",
+  "leaveGuildLeader": "Leadership will pass to another member. If you are the only one, the guild will disband.",
+  "guildMissions": "Missions",
+  "guildLeaderboard": "Leaderboard",
+  "guildChat": "Chat",
+  "missionsEmpty": "No active missions",
+  "newMission": "New mission",
+  "missionTarget": "Target",
+  "missionDone": "Completed",
+  "chatEmpty": "No messages yet. Say hello!",
+  "chatHint": "Message your guild…",
+  "roleLeader": "Leader",
+  "roleOfficer": "Officer",
+  "roleMember": "Member",
+  "metricXp": "XP",
+  "metricQuests": "Quests",
+  "duelsEmpty": "No duels",
+  "duelsEmptyHint": "Challenge a guild mate or a friend by their player code.",
+  "duelHint": "Whoever earns more in seven days wins.",
+  "guildMate": "Opponent",
+  "byPlayerCode": "By player code",
+  "playerCode": "Player code",
+  "playerCodeHint": "Your friend copies it on the arena screen, top right.",
+  "copyPlayerCode": "Copy my player code",
+  "playerCodeCopied": "Your player code is copied",
+  "sendChallenge": "Send challenge",
+  "challengeSent": "Challenge sent",
+  "duelWaiting": "Waiting for an answer",
+  "duelInvited": "You are challenged!",
+  "duelDeclined": "Did not take place",
+  "duelDraw": "Draw",
+  "duelWon": "You won",
+  "duelLost": "You lost",
+  "accept": "Accept",
+  "decline": "Decline",
+  "withdraw": "Withdraw",
+  "coachLoading": "Looking at your last weeks…",
+  "strengths": "Strengths",
+  "needsAttention": "Needs attention",
+  "coachEmpty": "No suggestions right now",
+  "coachEmptyHint": "Keep going, ideas will come.",
+  "coachNoData": "Complete a few quests and advice will become personal.",
+  "coachDone": "{count, plural, one{You completed {count} quest} other{You completed {count} quests}} in 30 days.",
+  "@coachDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coachStreak": "Days in a row: {count}.",
+  "@coachStreak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coachStrong": "Best progress: {skill}.",
+  "@coachStrong": {
+    "placeholders": {
+      "skill": {
+        "type": "String"
+      }
+    }
+  },
+  "coachWeak": "Worth some time: {skill}.",
+  "@coachWeak": {
+    "placeholders": {
+      "skill": {
+        "type": "String"
+      }
+    }
+  },
+  "projectedLevel": "Level in 30 days at this pace: {level}",
+  "@projectedLevel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "reasonNeglected": "This skill has had little attention lately.",
+  "reasonStrength": "You are doing well here, keep it up.",
+  "addQuest": "Add quest",
+  "questAdded": "Added",
+  "coachQuestProgramming": "Code for 30 minutes",
+  "coachQuestFitness": "Do a 20-minute workout",
+  "coachQuestReading": "Read 10 pages",
+  "coachQuestEnglish": "Learn 10 new English words",
+  "coachQuestBusiness": "Spend 30 minutes on your business",
+  "coachQuestFinance": "Write down today's spending",
+  "coachQuestLeadership": "Help or thank someone in your team",
+  "coachQuestDiscipline": "Make a plan for tomorrow",
+  "perkBattlePass": "Premium track of the battle pass",
+  "perkCoach": "Personal advice from the AI coach",
+  "perkFreezes": "Up to 5 streak freezes instead of 3",
+  "getPremium": "Get Premium",
+  "getPremiumFor": "Get Premium for {price} a month",
+  "@getPremiumFor": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "premiumActive": "Premium is active",
+  "premiumUntil": "Until {date}",
+  "@premiumUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "premiumRenews": "Renews on {date}",
+  "@premiumRenews": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelSubscription": "Cancel subscription",
+  "cancelSubscriptionTitle": "Cancel the subscription?",
+  "cancelSubscriptionBody": "Premium will last to the end of the paid period.",
+  "storeTerms": "The subscription renews automatically until you cancel it in the store settings.",
+  "restorePurchases": "Restore purchases",
+  "skillsEmpty": "No skills yet",
+  "skillsEmptyHint": "Complete quests linked to skills to level them up.",
+  "activity": "Activity",
+  "less": "Less",
+  "more": "More",
+  "noXpYet": "No XP yet",
+  "levelLabel": "Level",
+  "totalXp": "Total XP",
+  "done30d": "Done in 30 days",
+  "activeQuests": "Active quests",
+  "balanceEmpty": "No data yet",
+  "balanceEmptyHint": "Complete quests with skills to see where your effort goes.",
+  "timeExpired": "Time is up",
+  "timeDaysHours": "{days}d {hours}h",
+  "@timeDaysHours": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursMinutes": "{hours}h {minutes}m",
+  "@timeHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "timeMinutes": "{minutes}m",
+  "@timeMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "errorGeneric": "That didn't work. Please try again.",
+  "errorOffline": "Can't reach the server. Check your connection.",
+  "errorServer": "The server has a problem. Please try again later.",
+  "errorSession": "Please sign in again.",
+  "errorForbidden": "You don't have access to this.",
+  "errorNotFound": "This no longer exists.",
+  "errorTooMany": "Too many attempts. Wait a minute.",
+  "errorRejected": "The server did not accept this. Check what you entered.",
+  "errorUnavailable": "This is not available right now.",
+  "errorCredentials": "Wrong email or password.",
+  "errorWrongPassword": "Wrong password.",
+  "errorEmailTaken": "This email is already registered.",
+  "errorResetCode": "The code is wrong or out of date.",
+  "errorQuestDone": "This quest is already done.",
+  "errorQuestNotToday": "This quest is not for today.",
+  "errorNotEnoughGold": "Not enough gold.",
+  "errorOutOfStock": "This reward has run out.",
+  "errorAlreadyInGuild": "You are already in a guild.",
+  "errorGuildFull": "The guild is full.",
+  "errorGuildNameTaken": "This name or tag is taken.",
+  "errorInviteCode": "There is no guild with this code.",
+  "errorOpponent": "There is no player with this code.",
+  "errorChallengeSelf": "You can't challenge yourself.",
+  "errorDuelExists": "You already have a duel like this.",
+  "errorManageInStore": "Manage this subscription in the App Store or Google Play.",
+  "errorFreezeLimit": "You can't hold more freezes."
 }

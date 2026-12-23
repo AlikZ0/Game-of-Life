@@ -26,7 +26,9 @@ final statsXpSeriesProvider = FutureProvider<List<XpPoint>>((ref) async {
   return result.fold(onSuccess: (s) => s, onFailure: (e) => throw e);
 });
 
-final statsLifeBalanceProvider = FutureProvider<List<LifeBalanceSlice>>((ref) async {
+final statsLifeBalanceProvider = FutureProvider<List<LifeBalanceSlice>>((
+  ref,
+) async {
   final result = await ref.watch(statsRepositoryProvider).getLifeBalance();
   return result.fold(onSuccess: (b) => b, onFailure: (e) => throw e);
 });

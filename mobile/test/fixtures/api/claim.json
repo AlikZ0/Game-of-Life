@@ -1,0 +1,33 @@
+{
+ "data": {
+  "claimedTiers": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "claimedPremiumTiers": [
+   1,
+   2,
+   3,
+   5
+  ],
+  "rewards": [
+   {
+    "type": "gold",
+    "amount": 100
+   },
+   {
+    "name": "Streak Freeze",
+    "type": "item",
+    "amount": 1,
+    "refKey": "streak_freeze",
+    "itemType": "CONSUMABLE_STREAK_FREEZE"
+   }
+  ]
+ },
+ "meta": {
+  "timestamp": "2026-12-23T04:21:25.180Z"
+ }
+}

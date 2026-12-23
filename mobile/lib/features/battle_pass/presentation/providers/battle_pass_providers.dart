@@ -11,7 +11,8 @@ final battlePassRemoteDataSourceProvider = Provider<BattlePassRemoteDataSource>(
 );
 
 final battlePassRepositoryProvider = Provider<BattlePassRepository>(
-  (ref) => BattlePassRepositoryImpl(ref.watch(battlePassRemoteDataSourceProvider)),
+  (ref) =>
+      BattlePassRepositoryImpl(ref.watch(battlePassRemoteDataSourceProvider)),
 );
 
 final battlePassProvider = FutureProvider<BattlePass>((ref) async {

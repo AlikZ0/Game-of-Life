@@ -8,8 +8,10 @@ class AchievementRemoteDataSource {
   final Dio _dio;
 
   Future<List<AchievementModel>> list() async {
-    final res = await _dio.get<Map<String, dynamic>>(ApiEndpoints.achievements);
-    final items = (res.data?['data'] ?? res.data?['achievements'] ?? const []) as List<dynamic>;
-    return items.map((e) => AchievementModel.fromJson(e as Map<String, dynamic>)).toList();
+    final res = await _dio.get<List<dynamic>>(ApiEndpoints.achievements);
+    final items = res.data!;
+    return items
+        .map((e) => AchievementModel.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 }

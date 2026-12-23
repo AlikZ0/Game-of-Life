@@ -12,6 +12,7 @@ import '../../domain/entities/life_balance.dart';
 import '../../domain/entities/stats_dashboard.dart';
 import '../providers/stats_providers.dart';
 import '../widgets/xp_line_chart.dart';
+import '../../../../core/l10n/labels.dart';
 
 /// Statistics dashboard: headline metric tiles, an XP trend line chart, and a
 /// life-balance breakdown across skill areas.
@@ -36,53 +37,99 @@ class StatsScreen extends ConsumerWidget {
         child: dashboard.when(
           loading: () => const LoadingView(),
           error: (e, _) => ErrorView(
-            message: e.toString(),
+            message: l10n.errorText(e),
             onRetry: () => ref.invalidate(statsDashboardProvider),
           ),
           data: (s) => ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
-              GridView.count(
-                crossAxisCount: 2,
+              GridView.extent(
+                maxCrossAxisExtent: 260,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 mainAxisSpacing: AppSpacing.md,
                 crossAxisSpacing: AppSpacing.md,
-                childAspectRatio: 1.6,
+                childAspectRatio: 1.35,
                 children: [
-                  _MetricTile(icon: Icons.military_tech_rounded, label: 'Level', value: Formatters.count(s.level), color: AppColors.accent),
-                  _MetricTile(icon: Icons.bolt_rounded, label: 'Total XP', value: Formatters.compact(s.totalXp), color: AppColors.xp),
-                  _MetricTile(icon: Icons.paid_rounded, label: 'Gold', value: Formatters.compact(s.gold), color: AppColors.gold),
-                  _MetricTile(icon: Icons.check_circle_rounded, label: 'Done (30d)', value: Formatters.count(s.questsCompleted30d), color: AppColors.success),
-                  _MetricTile(icon: Icons.flag_rounded, label: 'Active quests', value: Formatters.count(s.activeQuests), color: AppColors.info),
-                  _MetricTile(icon: Icons.local_fire_department_rounded, label: 'Streak', value: '${s.currentStreak} / ${s.longestStreak}', color: AppColors.warning),
+                  _MetricTile(
+                    icon: Icons.military_tech_rounded,
+                    label: l10n.levelLabel,
+                    value: Formatters.count(s.level),
+                    color: AppColors.accent,
+                  ),
+                  _MetricTile(
+                    icon: Icons.bolt_rounded,
+                    label: l10n.totalXp,
+                    value: Formatters.compact(s.totalXp),
+                    color: AppColors.xp,
+                  ),
+                  _MetricTile(
+                    icon: Icons.paid_rounded,
+                    label: l10n.gold,
+                    value: Formatters.compact(s.gold),
+                    color: AppColors.gold,
+                  ),
+                  _MetricTile(
+                    icon: Icons.check_circle_rounded,
+                    label: l10n.done30d,
+                    value: Formatters.count(s.questsCompleted30d),
+                    color: AppColors.success,
+                  ),
+                  _MetricTile(
+                    icon: Icons.flag_rounded,
+                    label: l10n.activeQuests,
+                    value: Formatters.count(s.activeQuests),
+                    color: AppColors.info,
+                  ),
+                  _MetricTile(
+                    icon: Icons.local_fire_department_rounded,
+                    label: l10n.streakTitle,
+                    value: '${s.currentStreak} / ${s.longestStreak}',
+                    color: AppColors.warning,
+                  ),
                 ],
               ),
               AppSpacing.vXl,
-              Text(l10n.xpOverTime, style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                l10n.xpOverTime,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               AppSpacing.vLg,
               GlassCard(
                 blur: false,
                 child: xpSeries.when(
-                  loading: () => const SizedBox(height: 220, child: LoadingView()),
+                  loading: () =>
+                      const SizedBox(height: 220, child: LoadingView()),
                   error: (e, _) => SizedBox(
                     height: 220,
-                    child: ErrorView(message: e.toString(), onRetry: () => ref.invalidate(statsXpSeriesProvider)),
+                    child: ErrorView(
+                      message: l10n.errorText(e),
+                      onRetry: () => ref.invalidate(statsXpSeriesProvider),
+                    ),
                   ),
                   data: (points) => XpLineChart(points: points),
                 ),
               ),
               AppSpacing.vXl,
-              Text(l10n.lifeBalance, style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                l10n.lifeBalance,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               AppSpacing.vLg,
               lifeBalance.when(
-                loading: () => const Padding(padding: EdgeInsets.all(AppSpacing.xl), child: LoadingView()),
-                error: (e, _) => ErrorView(message: e.toString(), onRetry: () => ref.invalidate(statsLifeBalanceProvider)),
+                loading: () => const Padding(
+                  padding: EdgeInsets.all(AppSpacing.xl),
+                  child: LoadingView(),
+                ),
+                error: (e, _) => ErrorView(
+                  message: l10n.errorText(e),
+                  onRetry: () => ref.invalidate(statsLifeBalanceProvider),
+                ),
                 data: (slices) {
                   if (slices.isEmpty) {
-                    return const EmptyView(
-                      title: 'No balance data yet',
-                      subtitle: 'Complete skill-linked quests to see how your effort is distributed.',
+                    return EmptyView(
+                      title: l10n.balanceEmpty,
+                      subtitle: l10n.balanceEmptyHint,
                       icon: Icons.balance_rounded,
                     );
                   }
@@ -101,7 +148,10 @@ class StatsScreen extends ConsumerWidget {
               ),
               if (s.skillBalance.isNotEmpty) ...[
                 AppSpacing.vXl,
-                Text(l10n.skillXp, style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  l10n.skillXp,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 AppSpacing.vLg,
                 for (final sb in s.skillBalance) ...[
                   _SkillBalanceRow(balance: sb),
@@ -117,7 +167,12 @@ class StatsScreen extends ConsumerWidget {
 }
 
 class _MetricTile extends StatelessWidget {
-  const _MetricTile({required this.icon, required this.label, required this.value, required this.color});
+  const _MetricTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.color,
+  });
   final IconData icon;
   final String label;
   final String value;
@@ -158,11 +213,19 @@ class _BalanceRow extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(child: Text(slice.name, style: text.titleSmall)),
+            Expanded(
+              child: Text(
+                AppLocalizations.of(context).skillName(slice.key),
+                style: text.titleSmall,
+              ),
+            ),
             if (slice.neglected)
               Padding(
                 padding: const EdgeInsets.only(right: AppSpacing.sm),
-                child: Text(AppLocalizations.of(context).neglected, style: text.labelSmall?.copyWith(color: AppColors.warning)),
+                child: Text(
+                  AppLocalizations.of(context).neglected,
+                  style: text.labelSmall?.copyWith(color: AppColors.warning),
+                ),
               ),
             Text(Formatters.percent(slice.share), style: text.labelMedium),
           ],
@@ -190,7 +253,10 @@ class _SkillBalanceRow extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: AppRadius.rLg,
@@ -198,10 +264,21 @@ class _SkillBalanceRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Expanded(child: Text(balance.name, style: text.titleSmall)),
-          Text(AppLocalizations.of(context).levelShort(balance.level), style: text.labelMedium?.copyWith(color: AppColors.accent)),
+          Expanded(
+            child: Text(
+              AppLocalizations.of(context).skillName(balance.name),
+              style: text.titleSmall,
+            ),
+          ),
+          Text(
+            AppLocalizations.of(context).levelShort(balance.level),
+            style: text.labelMedium?.copyWith(color: AppColors.accent),
+          ),
           AppSpacing.hMd,
-          Text('${Formatters.compact(balance.totalXp)} XP', style: text.labelSmall),
+          Text(
+            '${Formatters.compact(balance.totalXp)} XP',
+            style: text.labelSmall,
+          ),
         ],
       ),
     );

@@ -7,6 +7,10 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../providers/auth_controller.dart';
+import '../../../../core/l10n/labels.dart';
+import '../../../../core/widgets/feedback.dart';
+import '../../../../core/config/env.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Email registration. On success the router redirects into character creation.
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -41,7 +45,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       return;
     }
     FocusScope.of(context).unfocus();
-    await ref.read(authControllerProvider.notifier).register(_email.text, _password.text);
+    await ref
+        .read(authControllerProvider.notifier)
+        .register(_email.text, _password.text);
   }
 
   @override
@@ -52,9 +58,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
     ref.listen<AuthState>(authControllerProvider, (prev, next) {
       if (next.error != null && prev?.error != next.error) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(next.error!.message)));
+        showMessage(context, l10n.errorText(next.error!));
       }
     });
 
@@ -73,7 +77,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 AppSpacing.gapXs,
                 Text(
                   l10n.registerSubtitle,
-                  style: text.bodyMedium?.copyWith(color: AppColors.textSecondaryDark),
+                  style: text.bodyMedium?.copyWith(
+                    color: AppColors.textSecondaryDark,
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.xxxl),
                 TextFormField(
@@ -85,7 +91,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   ),
                   validator: (v) {
                     if (v == null || v.isEmpty) return l10n.emailRequired;
-                    final ok = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v.trim());
+                    final ok = RegExp(
+                      r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                    ).hasMatch(v.trim());
                     return ok ? null : l10n.emailInvalid;
                   },
                 ),
@@ -97,14 +105,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     labelText: l10n.password,
                     prefixIcon: const Icon(Icons.lock_outline_rounded),
                     suffixIcon: IconButton(
-                      icon: Icon(_obscure
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined),
+                      icon: Icon(
+                        _obscure
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
                       onPressed: () => setState(() => _obscure = !_obscure),
                     ),
                   ),
-                  validator: (v) =>
-                      (v == null || v.length < 8) ? l10n.passwordTooShort : null,
+                  validator: (v) => (v == null || v.length < 8)
+                      ? l10n.passwordTooShort
+                      : null,
                 ),
                 AppSpacing.vLg,
                 TextFormField(
@@ -125,6 +136,22 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   contentPadding: EdgeInsets.zero,
                   title: Text(l10n.agreeToTerms, style: text.bodySmall),
                 ),
+                if (Env.termsUrl.isNotEmpty || Env.privacyPolicyUrl.isNotEmpty)
+                  Wrap(
+                    children: [
+                      if (Env.termsUrl.isNotEmpty)
+                        TextButton(
+                          onPressed: () => launchUrl(Uri.parse(Env.termsUrl)),
+                          child: Text(l10n.termsOfUse),
+                        ),
+                      if (Env.privacyPolicyUrl.isNotEmpty)
+                        TextButton(
+                          onPressed: () =>
+                              launchUrl(Uri.parse(Env.privacyPolicyUrl)),
+                          child: Text(l10n.privacyPolicy),
+                        ),
+                    ],
+                  ),
                 AppSpacing.vLg,
                 PrimaryButton(
                   label: l10n.createAccount,

@@ -9,6 +9,9 @@ import '../../../../core/widgets/primary_button.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
 import '../providers/character_creation_controller.dart';
 import '../widgets/class_picker.dart';
+import '../../../../core/l10n/labels.dart';
+import '../../../../core/widgets/feedback.dart';
+import '../widgets/hero_looks.dart';
 
 /// Flagship character-creation flow: name, avatar picker, and class selection
 /// with a live gradient preview. On success it flips auth status to
@@ -17,15 +20,15 @@ class CharacterCreationScreen extends ConsumerStatefulWidget {
   const CharacterCreationScreen({super.key});
 
   @override
-  ConsumerState<CharacterCreationScreen> createState() => _CharacterCreationScreenState();
+  ConsumerState<CharacterCreationScreen> createState() =>
+      _CharacterCreationScreenState();
 }
 
-class _CharacterCreationScreenState extends ConsumerState<CharacterCreationScreen> {
+class _CharacterCreationScreenState
+    extends ConsumerState<CharacterCreationScreen> {
   final _nameController = TextEditingController();
 
-  static const _avatars = [
-    'avatar_01', 'avatar_02', 'avatar_03', 'avatar_04', 'avatar_05', 'avatar_06',
-  ];
+  static final _avatars = heroAvatars.keys.toList();
 
   @override
   void dispose() {
@@ -34,7 +37,9 @@ class _CharacterCreationScreenState extends ConsumerState<CharacterCreationScree
   }
 
   Future<void> _submit() async {
-    final ok = await ref.read(characterCreationControllerProvider.notifier).submit();
+    final ok = await ref
+        .read(characterCreationControllerProvider.notifier)
+        .submit();
     if (ok && mounted) {
       // Flip global auth status; router redirect handles navigation.
       ref.read(authControllerProvider.notifier).markCharacterCreated();
@@ -49,11 +54,12 @@ class _CharacterCreationScreenState extends ConsumerState<CharacterCreationScree
     final controller = ref.read(characterCreationControllerProvider.notifier);
     final selectedClass = state.selectedClass;
 
-    ref.listen<CharacterCreationState>(characterCreationControllerProvider, (prev, next) {
+    ref.listen<CharacterCreationState>(characterCreationControllerProvider, (
+      prev,
+      next,
+    ) {
       if (next.error != null && prev?.error != next.error) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(next.error!.message)));
+        showMessage(context, l10n.errorText(next.error!));
       }
     });
 
@@ -90,18 +96,32 @@ class _CharacterCreationScreenState extends ConsumerState<CharacterCreationScree
                             decoration: BoxDecoration(
                               color: Colors.white.withValues(alpha: 0.2),
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white70, width: 2),
+                              border: Border.all(
+                                color: Colors.white70,
+                                width: 2,
+                              ),
                             ),
-                            child: Icon(selectedClass.icon, size: 52, color: Colors.white),
+                            child: Icon(
+                              heroAvatars[state.avatarKey] ??
+                                  selectedClass.icon,
+                              size: 52,
+                              color: Colors.white,
+                            ),
                           ),
                           AppSpacing.vMd,
                           Text(
-                            state.name.trim().isEmpty ? l10n.heroPreviewName : state.name.trim(),
-                            style: text.headlineLarge?.copyWith(color: Colors.white),
+                            state.name.trim().isEmpty
+                                ? l10n.heroPreviewName
+                                : state.name.trim(),
+                            style: text.headlineLarge?.copyWith(
+                              color: Colors.white,
+                            ),
                           ),
                           Text(
-                            '${selectedClass.label} • ${selectedClass.tagline}',
-                            style: text.bodySmall?.copyWith(color: Colors.white70),
+                            '${l10n.className(selectedClass.apiValue)} • ${l10n.classTagline(selectedClass.apiValue)}',
+                            style: text.bodySmall?.copyWith(
+                              color: Colors.white70,
+                            ),
                           ),
                         ],
                       ),
@@ -109,7 +129,9 @@ class _CharacterCreationScreenState extends ConsumerState<CharacterCreationScree
 
                     // ── Name ─────────────────────────────────────────────────
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.xxl,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -117,7 +139,7 @@ class _CharacterCreationScreenState extends ConsumerState<CharacterCreationScree
                           AppSpacing.vSm,
                           TextField(
                             controller: _nameController,
-                            maxLength: 20,
+                            maxLength: 24,
                             textCapitalization: TextCapitalization.words,
                             onChanged: controller.setName,
                             decoration: InputDecoration(
@@ -131,14 +153,21 @@ class _CharacterCreationScreenState extends ConsumerState<CharacterCreationScree
 
                     // ── Avatar ───────────────────────────────────────────────
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, AppSpacing.sm, AppSpacing.xxl, AppSpacing.md),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.xxl,
+                        AppSpacing.sm,
+                        AppSpacing.xxl,
+                        AppSpacing.md,
+                      ),
                       child: Text(l10n.chooseAvatar, style: text.titleMedium),
                     ),
                     SizedBox(
                       height: 76,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xxl,
+                        ),
                         itemCount: _avatars.length,
                         separatorBuilder: (_, __) => AppSpacing.hMd,
                         itemBuilder: (context, i) {
@@ -153,12 +182,14 @@ class _CharacterCreationScreenState extends ConsumerState<CharacterCreationScree
                                 shape: BoxShape.circle,
                                 color: Theme.of(context).colorScheme.surface,
                                 border: Border.all(
-                                  color: selected ? AppColors.accent : Theme.of(context).colorScheme.outline,
+                                  color: selected
+                                      ? AppColors.accent
+                                      : Theme.of(context).colorScheme.outline,
                                   width: selected ? 2.4 : 1.2,
                                 ),
                               ),
                               child: Icon(
-                                Icons.face_retouching_natural_rounded,
+                                heroAvatars[key],
                                 color: selected ? AppColors.accent : null,
                               ),
                             ),
@@ -169,7 +200,12 @@ class _CharacterCreationScreenState extends ConsumerState<CharacterCreationScree
 
                     // ── Class ────────────────────────────────────────────────
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, AppSpacing.xl, AppSpacing.xxl, AppSpacing.md),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.xxl,
+                        AppSpacing.xl,
+                        AppSpacing.xxl,
+                        AppSpacing.md,
+                      ),
                       child: Text(l10n.chooseClass, style: text.titleMedium),
                     ),
                     ClassPicker(

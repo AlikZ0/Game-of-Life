@@ -1,0 +1,18 @@
+{
+ "data": {
+  "id": "cmxzml4il00gqxsqubvo020q5",
+  "name": "Полумарафон",
+  "description": "21 километр весной",
+  "maxHp": 800,
+  "currentHp": 470,
+  "hpFraction": 0.5875,
+  "status": "ACTIVE",
+  "rewardXp": 800,
+  "rewardGold": 400,
+  "deadline": "2027-03-23T04:21:20.358Z",
+  "linkedQuests": 1
+ },
+ "meta": {
+  "timestamp": "2026-12-23T04:21:25.004Z"
+ }
+}

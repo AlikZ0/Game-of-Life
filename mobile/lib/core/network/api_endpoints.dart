@@ -10,6 +10,8 @@ abstract final class ApiEndpoints {
   static const String register = '/auth/register';
   static const String refresh = '/auth/refresh';
   static const String logout = '/auth/logout';
+  static const String forgotPassword = '/auth/password/forgot';
+  static const String resetPassword = '/auth/password/reset';
   static const String oauthGoogle = '/auth/google';
   static const String oauthApple = '/auth/apple';
   static const String me = '/auth/me';
@@ -17,7 +19,6 @@ abstract final class ApiEndpoints {
   // - Character -
   static const String characterMe = '/characters/me';
   static const String createCharacter = '/characters';
-  static String character(String id) => '/characters/$id';
 
   // - Quests -
   static const String quests = '/quests';
@@ -27,40 +28,42 @@ abstract final class ApiEndpoints {
   // - Skills -
   static const String skills = '/skills';
   static const String skillsHeatmap = '/skills/heatmap';
-  static String skill(String id) => '/skills/$id';
   static String skillHistory(String key) => '/skills/$key/history';
 
   // - Bosses -
   static const String bosses = '/bosses';
   static String boss(String id) => '/bosses/$id';
-  static String bossQuests(String id) => '/bosses/$id/quests';
+  static String abandonBoss(String id) => '/bosses/$id/abandon';
 
   // - Achievements -
   static const String achievements = '/achievements';
 
   // - Economy -
   static const String inventory = '/inventory';
+  static String equipItem(String id) => '/inventory/$id/equip';
+  static String useItem(String id) => '/inventory/$id/use';
   static const String shop = '/shop';
   static String deleteReward(String id) => '/shop/$id';
   static String redeemReward(String id) => '/shop/$id/redeem';
 
   // - Streaks -
   static const String streak = '/streaks/me';
+  static const String streakFreezes = '/streaks/freezes';
 
   // - Social -
-  static const String createGuild = '/guilds';
+  static const String guilds = '/guilds';
+  static const String myGuild = '/guilds/me';
+  static const String joinGuildByCode = '/guilds/join';
   static String guild(String id) => '/guilds/$id';
   static String joinGuild(String id) => '/guilds/$id/join';
   static String leaveGuild(String id) => '/guilds/$id/leave';
-  static String guildLeaderboard(String id) => '/guilds/$id/leaderboard';
   static String guildMessages(String id) => '/guilds/$id/messages';
   static String guildMissions(String id) => '/guilds/$id/missions';
 
   // - PvP -
   static const String pvpChallenges = '/pvp';
-  static const String createPvp = '/pvp';
   static String acceptPvp(String id) => '/pvp/$id/accept';
-  static String pvpStandings(String id) => '/pvp/$id/standings';
+  static String declinePvp(String id) => '/pvp/$id/decline';
 
   // - Insight -
   static const String statsDashboard = '/stats/dashboard';
@@ -69,13 +72,14 @@ abstract final class ApiEndpoints {
 
   // - AI Coach -
   static const String coachAnalyze = '/ai-coach/analyze';
-  static const String coachGenerate = '/ai-coach/generate-quests';
 
   // - Monetization -
   static const String battlePass = '/battle-pass/current';
   static String claimBattlePassTier(int tier) => '/battle-pass/claim/$tier';
   static const String subscription = '/subscription';
   static const String checkout = '/subscription/checkout';
+  static const String cancelSubscription = '/subscription/cancel';
+  static const String storePurchase = '/subscription/iap';
 
   // - Notifications -
   static const String notificationsToken = '/notifications/token';

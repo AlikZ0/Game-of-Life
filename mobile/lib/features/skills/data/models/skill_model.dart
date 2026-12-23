@@ -7,7 +7,7 @@ part 'skill_model.freezed.dart';
 part 'skill_model.g.dart';
 
 @freezed
-class SkillModel with _$SkillModel {
+abstract class SkillModel with _$SkillModel {
   const SkillModel._();
 
   const factory SkillModel({
@@ -18,29 +18,32 @@ class SkillModel with _$SkillModel {
     @Default('#7C5CFF') String color,
     @Default(1) int level,
     @Default(0) int xp,
+    required int xpToNext,
     @JsonKey(name: 'totalXp', fromJson: _toInt) @Default(0) int totalXp,
   }) = _SkillModel;
 
-  factory SkillModel.fromJson(Map<String, dynamic> json) => _$SkillModelFromJson(json);
+  factory SkillModel.fromJson(Map<String, dynamic> json) =>
+      _$SkillModelFromJson(json);
 
   Skill toEntity() => Skill(
-        id: id,
-        key: key,
-        name: name,
-        icon: icon,
-        color: _parseColor(color),
-        level: level,
-        xp: xp,
-        totalXp: totalXp,
-      );
+    id: id,
+    key: key,
+    name: name,
+    icon: icon,
+    color: _parseColor(color),
+    level: level,
+    xp: xp,
+    xpForNextLevel: xpToNext,
+    totalXp: totalXp,
+  );
 }
 
 int _toInt(dynamic value) => switch (value) {
-      int v => v,
-      num v => v.toInt(),
-      String v => int.tryParse(v) ?? 0,
-      _ => 0,
-    };
+  int v => v,
+  num v => v.toInt(),
+  String v => int.tryParse(v) ?? 0,
+  _ => 0,
+};
 
 Color _parseColor(String hex) {
   final cleaned = hex.replaceFirst('#', '');

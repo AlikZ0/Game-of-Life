@@ -22,28 +22,33 @@ class SocialScreen extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
           _HubCard(
-            title: 'Your Guild',
-            subtitle: 'Chat, shared missions, and the weekly leaderboard.',
+            title: l10n.yourGuild,
+            subtitle: l10n.yourGuildHint,
             icon: Icons.groups_rounded,
             gradient: AppColors.heroGradient,
             onTap: () => context.pushNamed(AppRoute.guild.name),
           ),
           AppSpacing.vLg,
           _HubCard(
-            title: 'PvP Arena',
-            subtitle: 'Challenge friends to XP, study, or workout duels.',
+            title: l10n.pvpArenaTitle,
+            subtitle: l10n.pvpArenaHint,
             icon: Icons.sports_kabaddi_rounded,
-            gradient: const LinearGradient(colors: [AppColors.tertiary, AppColors.accentDeep]),
+            gradient: const LinearGradient(
+              colors: [AppColors.tertiary, AppColors.accentDeep],
+            ),
             onTap: () => context.pushNamed(AppRoute.pvp.name),
           ),
           AppSpacing.vLg,
           GlassCard(
             blur: false,
+            onTap: () => context.pushNamed(AppRoute.guilds.name),
             child: Row(
               children: [
                 const Icon(Icons.emoji_events_rounded, color: AppColors.gold),
                 AppSpacing.hMd,
-                Expanded(child: Text(l10n.globalLeaderboards, style: text.titleSmall)),
+                Expanded(
+                  child: Text(l10n.guildRanking, style: text.titleSmall),
+                ),
                 const Icon(Icons.chevron_right_rounded),
               ],
             ),
@@ -76,7 +81,10 @@ class _HubCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.xl),
-        decoration: BoxDecoration(gradient: gradient, borderRadius: AppRadius.rXl),
+        decoration: BoxDecoration(
+          gradient: gradient,
+          borderRadius: AppRadius.rXl,
+        ),
         child: Row(
           children: [
             Icon(icon, color: Colors.white, size: 40),
@@ -85,9 +93,15 @@ class _HubCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: text.titleLarge?.copyWith(color: Colors.white)),
+                  Text(
+                    title,
+                    style: text.titleLarge?.copyWith(color: Colors.white),
+                  ),
                   AppSpacing.gapXs,
-                  Text(subtitle, style: text.bodySmall?.copyWith(color: Colors.white70)),
+                  Text(
+                    subtitle,
+                    style: text.bodySmall?.copyWith(color: Colors.white70),
+                  ),
                 ],
               ),
             ),

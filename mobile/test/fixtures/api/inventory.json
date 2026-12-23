@@ -1,0 +1,73 @@
+{
+ "data": [
+  {
+   "id": "cmxzml4ir00h0xsquc100ots9",
+   "characterId": "cmxzml4gh0001xsqul8pzxw4f",
+   "itemType": "TITLE",
+   "refKey": "title_pathfinder",
+   "name": "Pathfinder",
+   "quantity": 1,
+   "equipped": true,
+   "metadata": null,
+   "acquiredAt": "2026-12-23T04:21:20.548Z"
+  },
+  {
+   "id": "cmxzml4ir00h1xsqurqe9ymd1",
+   "characterId": "cmxzml4gh0001xsqul8pzxw4f",
+   "itemType": "TITLE",
+   "refKey": "title_unbroken",
+   "name": "Unbroken",
+   "quantity": 1,
+   "equipped": false,
+   "metadata": null,
+   "acquiredAt": "2026-12-23T04:21:20.548Z"
+  },
+  {
+   "id": "cmxzml4ir00h2xsquclf0e0jf",
+   "characterId": "cmxzml4gh0001xsqul8pzxw4f",
+   "itemType": "COSMETIC_FRAME",
+   "refKey": "frame_ember",
+   "name": "Ember Frame",
+   "quantity": 1,
+   "equipped": true,
+   "metadata": null,
+   "acquiredAt": "2026-12-23T04:21:20.548Z"
+  },
+  {
+   "id": "cmxzml4ir00h3xsqu4iwtfbrm",
+   "characterId": "cmxzml4gh0001xsqul8pzxw4f",
+   "itemType": "COSMETIC_THEME",
+   "refKey": "theme_aurora",
+   "name": "Aurora Theme",
+   "quantity": 1,
+   "equipped": false,
+   "metadata": null,
+   "acquiredAt": "2026-12-23T04:21:20.548Z"
+  },
+  {
+   "id": "cmxzml4ir00h4xsqu0ihjv051",
+   "characterId": "cmxzml4gh0001xsqul8pzxw4f",
+   "itemType": "CONSUMABLE_ENERGY_POTION",
+   "refKey": "energy_potion",
+   "name": "Energy Potion",
+   "quantity": 2,
+   "equipped": false,
+   "metadata": null,
+   "acquiredAt": "2026-12-23T04:21:20.548Z"
+  },
+  {
+   "id": "cmxzml4ir00h5xsqurez5beog",
+   "characterId": "cmxzml4gh0001xsqul8pzxw4f",
+   "itemType": "CONSUMABLE_STREAK_FREEZE",
+   "refKey": "streak_freeze",
+   "name": "Streak Freeze",
+   "quantity": 1,
+   "equipped": false,
+   "metadata": null,
+   "acquiredAt": "2026-12-23T04:21:20.548Z"
+  }
+ ],
+ "meta": {
+  "timestamp": "2026-12-23T04:21:24.906Z"
+ }
+}

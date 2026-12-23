@@ -17,26 +17,14 @@ import '../providers/quests_controller.dart';
 import '../widgets/quest_card.dart';
 import '../widgets/quest_edit_sheet.dart';
 import '../widgets/reward_burst_sheet.dart';
+import '../../../../core/l10n/labels.dart';
+import '../../../streaks/presentation/providers/streak_providers.dart';
 
 /// Flagship home dashboard: character hero header, a streak flame, quick
 /// shortcuts, a cadence filter, and the list of daily quests with one-tap
 /// completion that fires the reward burst.
 class HomeDashboardScreen extends ConsumerWidget {
   const HomeDashboardScreen({super.key});
-
-  Future<void> _complete(BuildContext context, WidgetRef ref, Quest quest) async {
-    if (quest.completedForPeriod) return;
-    try {
-      final reward = await ref.read(questsControllerProvider.notifier).complete(quest.id);
-      if (context.mounted) await RewardBurstSheet.show(context, reward);
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
-        );
-      }
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -47,6 +35,7 @@ class HomeDashboardScreen extends ConsumerWidget {
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: null,
         onPressed: () => QuestEditSheet.show(context),
         backgroundColor: AppColors.accent,
         icon: const Icon(Icons.add_rounded, color: Colors.white),
@@ -56,6 +45,7 @@ class HomeDashboardScreen extends ConsumerWidget {
         color: AppColors.accent,
         onRefresh: () async {
           ref.invalidate(myCharacterProvider);
+          ref.invalidate(streakProvider);
           await ref.read(questsControllerProvider.notifier).refresh();
         },
         child: CustomScrollView(
@@ -74,17 +64,23 @@ class HomeDashboardScreen extends ConsumerWidget {
               ],
             ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, 120),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                120,
+              ),
               sliver: SliverList.list(
                 children: [
                   character.when(
                     data: (c) => CharacterCard(
                       character: c,
-                      onTap: () => context.pushNamed(AppRoute.profile.name),
+                      onTap: () => context.goNamed(AppRoute.profile.name),
                     ),
-                    loading: () => const SizedBox(height: 220, child: LoadingView()),
+                    loading: () =>
+                        const SizedBox(height: 220, child: LoadingView()),
                     error: (e, _) => ErrorView(
-                      message: e.toString(),
+                      message: l10n.errorText(e),
                       onRetry: () => ref.invalidate(myCharacterProvider),
                     ),
                   ),
@@ -94,13 +90,18 @@ class HomeDashboardScreen extends ConsumerWidget {
                   _CadenceFilter(
                     selected: filter,
                     onSelected: (value) =>
-                        ref.read(questCadenceFilterProvider.notifier).state = value,
+                        ref.read(questCadenceFilterProvider.notifier).state =
+                            value,
                   ),
                   AppSpacing.vLg,
                   quests.when(
                     data: (list) => _QuestList(
-                      quests: list,
-                      onComplete: (q) => _complete(context, ref, q),
+                      quests: [
+                        for (final q in list)
+                          if (filter == null || q.cadence.apiValue == filter) q,
+                      ],
+                      onComplete: (q) =>
+                          completeQuestWithReward(context, ref, q),
                       onEdit: (q) => QuestEditSheet.show(context, existing: q),
                     ),
                     loading: () => const Padding(
@@ -108,8 +109,9 @@ class HomeDashboardScreen extends ConsumerWidget {
                       child: LoadingView(),
                     ),
                     error: (e, _) => ErrorView(
-                      message: e.toString(),
-                      onRetry: () => ref.read(questsControllerProvider.notifier).refresh(),
+                      message: l10n.errorText(e),
+                      onRetry: () =>
+                          ref.read(questsControllerProvider.notifier).refresh(),
                     ),
                   ),
                 ],
@@ -129,17 +131,20 @@ class _Greeting extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final hour = DateTime.now().hour;
-    final greeting = hour < 12
+    final greeting = hour >= 5 && hour < 12
         ? l10n.greetingMorning
-        : hour < 18
-            ? l10n.greetingAfternoon
-            : l10n.greetingEvening;
+        : hour >= 12 && hour < 18
+        ? l10n.greetingAfternoon
+        : l10n.greetingEvening;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(greeting, style: Theme.of(context).textTheme.bodySmall),
-        Text(l10n.todaysQuests, style: Theme.of(context).textTheme.headlineMedium),
+        Text(
+          l10n.todaysQuests,
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
       ],
     );
   }
@@ -152,10 +157,25 @@ class _QuickActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final actions = <(IconData, String, AppRoute, Color)>[
-      (Icons.local_fire_department_rounded, l10n.navBosses, AppRoute.bosses, AppColors.tertiary),
+      (
+        Icons.local_fire_department_rounded,
+        l10n.navBosses,
+        AppRoute.bosses,
+        AppColors.tertiary,
+      ),
       (Icons.storefront_rounded, l10n.quickShop, AppRoute.shop, AppColors.gold),
-      (Icons.psychology_rounded, l10n.quickAiCoach, AppRoute.aiCoach, AppColors.secondary),
-      (Icons.workspace_premium_rounded, l10n.quickPass, AppRoute.battlePass, AppColors.accent),
+      (
+        Icons.psychology_rounded,
+        l10n.quickAiCoach,
+        AppRoute.aiCoach,
+        AppColors.secondary,
+      ),
+      (
+        Icons.workspace_premium_rounded,
+        l10n.quickPass,
+        AppRoute.battlePass,
+        AppColors.accent,
+      ),
     ];
     return Row(
       children: [
@@ -163,7 +183,12 @@ class _QuickActions extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: _QuickAction(icon: a.$1, label: a.$2, route: a.$3, color: a.$4),
+              child: _QuickAction(
+                icon: a.$1,
+                label: a.$2,
+                route: a.$3,
+                color: a.$4,
+              ),
             ),
           ),
       ],
@@ -188,7 +213,9 @@ class _QuickAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return GestureDetector(
-      onTap: () => context.pushNamed(route.name),
+      onTap: () => route == AppRoute.bosses
+          ? context.goNamed(route.name) // a tab
+          : context.pushNamed(route.name),
       child: Column(
         children: [
           Container(
@@ -202,7 +229,12 @@ class _QuickAction extends StatelessWidget {
             child: Icon(icon, color: color),
           ),
           AppSpacing.gapXs,
-          Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onSurface)),
+          Text(
+            label,
+            style: Theme.of(
+              context,
+            ).textTheme.labelSmall?.copyWith(color: scheme.onSurface),
+          ),
         ],
       ),
     );
@@ -228,7 +260,7 @@ class _CadenceFilter extends StatelessWidget {
           for (final c in QuestCadence.values) ...[
             AppSpacing.hSm,
             ChoiceChip(
-              label: Text(c.label),
+              label: Text(AppLocalizations.of(context).cadence(c.apiValue)),
               selected: selected == c.apiValue,
               onSelected: (_) => onSelected(c.apiValue),
             ),
@@ -260,14 +292,38 @@ class _QuestList extends StatelessWidget {
         icon: Icons.explore_rounded,
       );
     }
-    final active = quests.where((q) => !q.completedForPeriod).toList();
+    final active = quests
+        .where((q) => !q.completedForPeriod && q.dueToday)
+        .toList();
+    final later = quests
+        .where((q) => !q.completedForPeriod && !q.dueToday)
+        .toList();
     final done = quests.where((q) => q.completedForPeriod).toList();
 
     return Column(
       children: [
         for (final q in active) ...[
-          QuestCard(quest: q, onToggleComplete: () => onComplete(q), onTap: () => onEdit(q)),
+          QuestCard(
+            quest: q,
+            onToggleComplete: () => onComplete(q),
+            onTap: () => onEdit(q),
+          ),
           AppSpacing.vMd,
+        ],
+        if (later.isNotEmpty) ...[
+          AppSpacing.vSm,
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              l10n.questsOtherDays,
+              style: Theme.of(context).textTheme.labelMedium,
+            ),
+          ),
+          AppSpacing.vMd,
+          for (final q in later) ...[
+            QuestCard(quest: q, onTap: () => onEdit(q)),
+            AppSpacing.vMd,
+          ],
         ],
         if (done.isNotEmpty) ...[
           AppSpacing.vSm,
@@ -280,7 +336,7 @@ class _QuestList extends StatelessWidget {
           ),
           AppSpacing.vMd,
           for (final q in done) ...[
-            QuestCard(quest: q, onToggleComplete: () {}, onTap: () => onEdit(q)),
+            QuestCard(quest: q, onTap: () => onEdit(q)),
             AppSpacing.vMd,
           ],
         ],

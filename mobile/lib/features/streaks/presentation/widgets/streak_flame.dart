@@ -30,16 +30,18 @@ class StreakFlame extends ConsumerWidget {
             children: [
               Icon(
                 Icons.local_fire_department_rounded,
-                color: active ? AppColors.warning : Theme.of(context).colorScheme.outline,
+                color: active
+                    ? AppColors.warning
+                    : Theme.of(context).colorScheme.outline,
                 size: 22,
               ),
               const SizedBox(width: 2),
               Text(
                 '$count',
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: active ? AppColors.warning : null,
-                      fontWeight: FontWeight.w800,
-                    ),
+                  color: active ? AppColors.warning : null,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ],
           ),

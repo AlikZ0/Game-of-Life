@@ -1,0 +1,255 @@
+{
+ "data": {
+  "items": [
+   {
+    "id": "cmxzml4iz00haxsqup2qlvkeg",
+    "name": "Рассветные рейдеры",
+    "tag": "DEMO",
+    "description": "Встаём рано и помогаем друг другу",
+    "emblemKey": "emblem_default",
+    "xp": "18450",
+    "level": 6,
+    "isPublic": true,
+    "createdAt": "2026-12-23T04:21:20.555Z",
+    "memberCount": 5
+   },
+   {
+    "id": "cmxzlk2tk001s12fjhsdad3t5",
+    "name": "Dawn Raiders 1797997951649",
+    "tag": "D1649",
+    "description": null,
+    "emblemKey": "emblem_default",
+    "xp": "99",
+    "level": 1,
+    "isPublic": true,
+    "createdAt": "2026-12-23T03:52:32.072Z",
+    "memberCount": 1
+   },
+   {
+    "id": "cmxzllx3000kl85n1ye7bgy1p",
+    "name": "Dawn Raiders 1797998037708",
+    "tag": "D7708",
+    "description": null,
+    "emblemKey": "emblem_default",
+    "xp": "99",
+    "level": 1,
+    "isPublic": true,
+    "createdAt": "2026-12-23T03:53:57.949Z",
+    "memberCount": 1
+   },
+   {
+    "id": "cmxzlmwjz01eritjq5hyufktx",
+    "name": "Dawn Raiders 1797998083612",
+    "tag": "D3612",
+    "description": null,
+    "emblemKey": "emblem_default",
+    "xp": "99",
+    "level": 1,
+    "isPublic": true,
+    "createdAt": "2026-12-23T03:54:43.919Z",
+    "memberCount": 1
+   },
+   {
+    "id": "cmxzlnjtx01dvs3cux3oatkz2",
+    "name": "Dawn Raiders 1797998113777",
+    "tag": "D3777",
+    "description": null,
+    "emblemKey": "emblem_default",
+    "xp": "99",
+    "level": 1,
+    "isPublic": true,
+    "createdAt": "2026-12-23T03:55:14.085Z",
+    "memberCount": 1
+   },
+   {
+    "id": "cmxzm0by401dk111ammb4m9c8",
+    "name": "Dawn Raiders 1797998710045",
+    "tag": "D45",
+    "description": null,
+    "emblemKey": "emblem_default",
+    "xp": "99",
+    "level": 1,
+    "isPublic": true,
+    "createdAt": "2026-12-23T04:05:10.397Z",
+    "memberCount": 1
+   },
+   {
+    "id": "cmxzlmos2007bitjqpadikm8b",
+    "name": "Guild 34f9faba-2cdb-495a",
+    "tag": "143DD",
+    "description": null,
+    "emblemKey": "emblem_default",
+    "xp": "60",
+    "level": 1,
+    "isPublic": true,
+    "createdAt": "2026-12-23T03:54:33.843Z",
+    "memberCount": 2
+   },
+   {
+    "id": "cmxzlnc5l007bs3cufprh9lrf",
+    "name": "Guild 44acadc3-5e3f-4e25",
+    "tag": "B5EC1",
+    "description": null,
+    "emblemKey": "emblem_default",
+    "xp": "60",
+    "level": 1,
+    "isPublic": true,
+    "createdAt": "2026-12-23T03:55:04.138Z",
+    "memberCount": 2
+   },
+   {
+    "id": "cmxzm06gh00vu111ap7j58i57",
+    "name": "Guild 3e2933f1-f9e4-4f4e",
+    "tag": "D3001",
+    "description": null,
+    "emblemKey": "emblem_default",
+    "xp": "60",
+    "level": 1,
+    "isPublic": true,
+    "createdAt": "2026-12-23T04:05:03.281Z",
+    "memberCount": 2
+   },
+   {
+    "id": "cmxzlmp10009xitjq5lsjdtmp",
+    "name": "Guild d044d31e-1e57-4811",
+    "tag": "79409",
+    "description": null,
+    "emblemKey": "emblem_default",
+    "xp": "40",
+    "level": 1,
+    "isPublic": true,
+    "createdAt": "2026-12-23T03:54:34.165Z",
+    "memberCount": 1
+   },
+   {
+    "id": "cmxzlnce5009xs3curq03a064",
+    "name": "Guild 9238428a-bdde-422a",
+    "tag": "BF86F",
+    "description": null,
+    "emblemKey": "emblem_default",
+    "xp": "40",
+    "level": 1,
+    "isPublic": true,
+    "createdAt": "2026-12-23T03:55:04.445Z",
+    "memberCount": 1
+   },
+   {
+    "id": "cmxzm06of00yg111azcr6rb1l",
+    "name": "Guild 70a1713c-6370-466a",
+    "tag": "3EC12",
+    "description": null,
+    "emblemKey": "emblem_default",
+    "xp": "40",
+    "level": 1,
+    "isPublic": true,
+    "createdAt": "2026-12-23T04:05:03.568Z",
+    "memberCount": 1
+   },
+   {
+    "id": "cmxzlms2j00hoitjqoz5ntttx",
+    "name": "Guild bb902787-0c53-4639",
+    "tag": "1BDB6",
+    "description": null,
+    "emblemKey": "emblem_default",
+    "xp": "20",
+    "level": 1,
+    "isPublic": true,
+    "createdAt": "2026-12-23T03:54:38.107Z",
+    "memberCount": 1
+   },
+   {
+    "id": "cmxzlni54016is3cu54iizmci",
+    "name": "Guild f43f93dc-f460-4870",
+    "tag": "0DD1E",
+    "description": null,
+    "emblemKey": "emblem_default",
+    "xp": "20",
+    "level": 1,
+    "isPublic": true,
+    "createdAt": "2026-12-23T03:55:11.897Z",
+    "memberCount": 1
+   },
+   {
+    "id": "cmxzm0a7b0167111ad0reg4nb",
+    "name": "Guild 3c190355-6b53-42c1",
+    "tag": "247BD",
+    "description": null,
+    "emblemKey": "emblem_default",
+    "xp": "20",
+    "level": 1,
+    "isPublic": true,
+    "createdAt": "2026-12-23T04:05:08.135Z",
+    "memberCount": 1
+   },
+   {
+    "id": "cmxzllti4003585n116oyfa6m",
+    "name": "Quokka Riders 1797998033302",
+    "tag": "33FEE",
+    "description": null,
+    "emblemKey": "emblem_default",
+    "xp": "0",
+    "level": 1,
+    "isPublic": true,
+    "createdAt": "2026-12-23T03:53:53.309Z",
+    "memberCount": 1
+   },
+   {
+    "id": "cmxzlmnzc000xitjqcrztl17g",
+    "name": "Guild 0722b83b-fe54-43ed",
+    "tag": "97ECE",
+    "description": null,
+    "emblemKey": "emblem_default",
+    "xp": "0",
+    "level": 1,
+    "isPublic": true,
+    "createdAt": "2026-12-23T03:54:32.808Z",
+    "memberCount": 1
+   },
+   {
+    "id": "cmxzlmoch003jitjq5lbxgfk8",
+    "name": "Quokka Riders 1797998073268",
+    "tag": "A2A8E",
+    "description": null,
+    "emblemKey": "emblem_default",
+    "xp": "0",
+    "level": 1,
+    "isPublic": true,
+    "createdAt": "2026-12-23T03:54:33.282Z",
+    "memberCount": 1
+   },
+   {
+    "id": "cmxzlmoi3004zitjqyaulptqw",
+    "name": "Guild 3c8f2874-cafc-438a",
+    "tag": "20B94",
+    "description": null,
+    "emblemKey": "emblem_default",
+    "xp": "0",
+    "level": 1,
+    "isPublic": true,
+    "createdAt": "2026-12-23T03:54:33.484Z",
+    "memberCount": 2
+   },
+   {
+    "id": "cmxzlmoin0053itjq41arfeu0",
+    "name": "Guild 68ef0ac3-90f3-47d3",
+    "tag": "7DDC1",
+    "description": null,
+    "emblemKey": "emblem_default",
+    "xp": "0",
+    "level": 1,
+    "isPublic": true,
+    "createdAt": "2026-12-23T03:54:33.504Z",
+    "memberCount": 1
+   }
+  ],
+  "meta": {
+   "page": 1,
+   "limit": 20,
+   "total": 34,
+   "totalPages": 2
+  }
+ },
+ "meta": {
+  "timestamp": "2026-12-23T04:21:24.955Z"
+ }
+}

@@ -1,0 +1,117 @@
+{
+ "data": {
+  "id": "cmxzml4iz00haxsqup2qlvkeg",
+  "name": "Рассветные рейдеры",
+  "tag": "DEMO",
+  "description": "Встаём рано и помогаем друг другу",
+  "emblemKey": "emblem_default",
+  "xp": "18450",
+  "level": 6,
+  "isPublic": true,
+  "createdAt": "2026-12-23T04:21:20.555Z",
+  "inviteCode": "DEMQ2026",
+  "memberCount": 5,
+  "myRole": "LEADER",
+  "members": [
+   {
+    "id": "cmxzml4iz00hdxsqu2iibmkwb",
+    "guildId": "cmxzml4iz00haxsqup2qlvkeg",
+    "characterId": "cmxzml4go000cxsqu5l98geuk",
+    "role": "OFFICER",
+    "weeklyXp": 365,
+    "joinedAt": "2026-12-23T04:21:20.555Z",
+    "character": {
+     "id": "cmxzml4go000cxsqu5l98geuk",
+     "name": "Мира",
+     "level": 11,
+     "avatarKey": "default"
+    }
+   },
+   {
+    "id": "cmxzml4iz00hcxsquk4djvag9",
+    "guildId": "cmxzml4iz00haxsqup2qlvkeg",
+    "characterId": "cmxzml4gh0001xsqul8pzxw4f",
+    "role": "LEADER",
+    "weeklyXp": 340,
+    "joinedAt": "2026-12-23T04:21:20.555Z",
+    "character": {
+     "id": "cmxzml4gh0001xsqul8pzxw4f",
+     "name": "Алекс",
+     "level": 7,
+     "avatarKey": "default"
+    }
+   },
+   {
+    "id": "cmxzml4iz00hfxsqugsit2wes",
+    "guildId": "cmxzml4iz00haxsqup2qlvkeg",
+    "characterId": "cmxzml4gv000yxsquc2xnjeb7",
+    "role": "MEMBER",
+    "weeklyXp": 280,
+    "joinedAt": "2026-12-23T04:21:20.555Z",
+    "character": {
+     "id": "cmxzml4gv000yxsquc2xnjeb7",
+     "name": "Ника",
+     "level": 9,
+     "avatarKey": "default"
+    }
+   },
+   {
+    "id": "cmxzml4iz00hexsqun6ag4e54",
+    "guildId": "cmxzml4iz00haxsqup2qlvkeg",
+    "characterId": "cmxzml4gs000nxsqu83a3fnju",
+    "role": "MEMBER",
+    "weeklyXp": 210,
+    "joinedAt": "2026-12-23T04:21:20.555Z",
+    "character": {
+     "id": "cmxzml4gs000nxsqu83a3fnju",
+     "name": "Лео",
+     "level": 8,
+     "avatarKey": "default"
+    }
+   },
+   {
+    "id": "cmxzml4iz00hgxsquufwkjtj0",
+    "guildId": "cmxzml4iz00haxsqup2qlvkeg",
+    "characterId": "cmxzml4gy0019xsqu3w8oh74t",
+    "role": "MEMBER",
+    "weeklyXp": 95,
+    "joinedAt": "2026-12-23T04:21:20.555Z",
+    "character": {
+     "id": "cmxzml4gy0019xsqu3w8oh74t",
+     "name": "Тим",
+     "level": 5,
+     "avatarKey": "default"
+    }
+   }
+  ],
+  "missions": [
+   {
+    "id": "cmxzml4iz00hhxsqutp4fr0vl",
+    "guildId": "cmxzml4iz00haxsqup2qlvkeg",
+    "title": "1300 XP за неделю",
+    "targetValue": 1300,
+    "currentValue": 1290,
+    "metric": "XP",
+    "rewardGold": 130,
+    "expiresAt": "2026-12-26T04:21:20.358Z",
+    "completedAt": null,
+    "createdAt": "2026-12-23T04:21:20.555Z"
+   },
+   {
+    "id": "cmxzml4iz00hixsquwz5rfdtc",
+    "guildId": "cmxzml4iz00haxsqup2qlvkeg",
+    "title": "50 квестов вместе",
+    "targetValue": 50,
+    "currentValue": 31,
+    "metric": "QUESTS_COMPLETED",
+    "rewardGold": 100,
+    "expiresAt": "2026-12-28T04:21:20.358Z",
+    "completedAt": null,
+    "createdAt": "2026-12-23T04:21:20.555Z"
+   }
+  ]
+ },
+ "meta": {
+  "timestamp": "2026-12-23T04:21:24.948Z"
+ }
+}

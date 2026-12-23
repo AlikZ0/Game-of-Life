@@ -18,15 +18,13 @@ final characterRepositoryProvider = Provider<CharacterRepository>(
   ),
 );
 
-final createCharacterProvider =
-    Provider((ref) => CreateCharacter(ref.watch(characterRepositoryProvider)));
+final createCharacterProvider = Provider(
+  (ref) => CreateCharacter(ref.watch(characterRepositoryProvider)),
+);
 
 /// The authenticated user's character. Screens read this for the header stats
 /// (level, XP, gold, HP, energy). Refreshed after quest/boss rewards.
 final myCharacterProvider = FutureProvider<Character>((ref) async {
   final result = await ref.watch(characterRepositoryProvider).getMyCharacter();
-  return result.fold(
-    onSuccess: (c) => c,
-    onFailure: (e) => throw e,
-  );
+  return result.fold(onSuccess: (c) => c, onFailure: (e) => throw e);
 });

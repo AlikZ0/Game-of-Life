@@ -5,6 +5,8 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/boss.dart';
 import 'hp_bar.dart';
+import '../../../../core/l10n/labels.dart';
+import 'package:life_quest/l10n/app_localizations.dart';
 
 /// A boss summary card for the list: portrait, name, HP bar, and reward.
 class BossCard extends StatelessWidget {
@@ -17,6 +19,7 @@ class BossCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
 
     return GestureDetector(
       onTap: onTap,
@@ -40,7 +43,9 @@ class BossCard extends StatelessWidget {
               ),
               child: Center(
                 child: Icon(
-                  boss.isDefeated ? Icons.emoji_events_rounded : Icons.local_fire_department_rounded,
+                  boss.isDefeated
+                      ? Icons.emoji_events_rounded
+                      : Icons.local_fire_department_rounded,
                   size: 44,
                   color: Colors.white,
                 ),
@@ -53,10 +58,19 @@ class BossCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Expanded(child: Text(boss.name, style: text.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                      if (boss.deadline != null)
+                      Expanded(
+                        child: Text(
+                          boss.name,
+                          style: text.titleMedium,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (boss.deadline != null && boss.isActive)
                         Text(
-                          Formatters.countdown(boss.deadline!.difference(DateTime.now())),
+                          l10n.countdown(
+                            boss.deadline!.difference(DateTime.now()),
+                          ),
                           style: text.labelSmall,
                         ),
                     ],
@@ -67,9 +81,22 @@ class BossCard extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('${Formatters.count(boss.currentHp)} / ${Formatters.count(boss.maxHp)} HP',
-                          style: text.labelSmall),
-                      Text('${Formatters.percent(boss.progress)} down', style: text.labelSmall),
+                      Flexible(
+                        child: Text(
+                          boss.isDefeated
+                              ? l10n.bossDefeatedShort
+                              : boss.isActive
+                              ? '${Formatters.count(boss.currentHp)} / ${Formatters.count(boss.maxHp)} HP'
+                              : l10n.bossEscaped,
+                          style: text.labelSmall,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (boss.isActive)
+                        Text(
+                          Formatters.percent(boss.progress),
+                          style: text.labelSmall,
+                        ),
                     ],
                   ),
                 ],

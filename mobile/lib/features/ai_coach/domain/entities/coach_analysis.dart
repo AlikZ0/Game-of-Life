@@ -2,7 +2,9 @@
 /// `GET /ai-coach/analyze` payload.
 class CoachAnalysis {
   const CoachAnalysis({
-    required this.summary,
+    this.aiSummary,
+    required this.questsCompleted30d,
+    required this.currentStreak,
     required this.weakAreas,
     required this.strengths,
     required this.suggestedQuests,
@@ -10,7 +12,12 @@ class CoachAnalysis {
     required this.premium,
   });
 
-  final String summary;
+  /// Personal advice written by the LLM (Premium), in the user's language.
+  final String? aiSummary;
+  final int questsCompleted30d;
+  final int currentStreak;
+
+  /// English skill names, as in the skill catalog.
   final List<String> weakAreas;
   final List<String> strengths;
   final List<SuggestedQuest> suggestedQuests;
@@ -29,12 +36,14 @@ class SuggestedQuest {
     required this.cadence,
     required this.difficulty,
     required this.skillKey,
-    required this.rationale,
+    required this.isNeglected,
   });
 
   final String title;
   final String cadence; // DAILY | WEEKLY | ONE_OFF
   final String difficulty; // TRIVIAL | EASY | MEDIUM | HARD | EPIC
   final String skillKey;
-  final String rationale;
+
+  /// Suggested because the skill lags behind; otherwise it is a strength.
+  final bool isNeglected;
 }

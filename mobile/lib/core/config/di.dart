@@ -12,7 +12,9 @@ import '../storage/secure_storage.dart';
 
 /// Overridden in `main.dart` after [LocalStore.init] completes.
 final localStoreProvider = Provider<LocalStore>(
-  (ref) => throw UnimplementedError('localStoreProvider must be overridden in ProviderScope'),
+  (ref) => throw UnimplementedError(
+    'localStoreProvider must be overridden in ProviderScope',
+  ),
 );
 
 final secureStorageProvider = Provider<SecureStorage>((ref) => SecureStorage());
@@ -21,15 +23,25 @@ final secureStorageProvider = Provider<SecureStorage>((ref) => SecureStorage());
 /// listens to force a logout + redirect.
 final unauthorizedSignalProvider = StateProvider<int>((ref) => 0);
 
+/// Changes on every sign-in and sign-out. The API client depends on it, and all
+/// repositories and screen data depend on the client, so one account's data can
+/// never show up under another.
+final sessionProvider = StateProvider<int>((ref) => 0);
+
 final dioClientProvider = Provider<DioClient>((ref) {
+  ref.watch(sessionProvider);
+  final signal = ref.read(unauthorizedSignalProvider.notifier);
+  var alive = true;
   final client = DioClient(
     secureStorage: ref.watch(secureStorageProvider),
     onUnauthorized: () async {
-      // Bump the signal; router's refreshListenable reacts and redirects.
-      ref.read(unauthorizedSignalProvider.notifier).state++;
+      if (alive) signal.state++;
     },
   );
-  ref.onDispose(client.dio.close);
+  ref.onDispose(() {
+    alive = false;
+    client.close();
+  });
   return client;
 });
 

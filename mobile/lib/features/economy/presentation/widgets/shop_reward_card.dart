@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/shop_reward.dart';
+import 'package:life_quest/l10n/app_localizations.dart';
 
 /// A purchasable real-life reward card with a gold-cost buy button.
 class ShopRewardCard extends StatelessWidget {
@@ -12,16 +13,19 @@ class ShopRewardCard extends StatelessWidget {
     required this.reward,
     required this.canAfford,
     required this.onRedeem,
+    this.onDelete,
   });
 
   final ShopReward reward;
   final bool canAfford;
   final VoidCallback onRedeem;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
     final enabled = canAfford && !reward.isSoldOut;
 
     return Container(
@@ -36,7 +40,7 @@ class ShopRewardCard extends StatelessWidget {
           Container(
             height: 48,
             width: 48,
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               gradient: AppColors.goldGradient,
               borderRadius: AppRadius.rMd,
             ),
@@ -47,13 +51,30 @@ class ShopRewardCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(reward.title, style: text.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                if (reward.description != null)
-                  Text(reward.description!, style: text.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(
+                  reward.title,
+                  style: text.titleSmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (reward.stock != null)
+                  Text(l10n.rewardsLeft(reward.stock!), style: text.labelSmall),
+                if ((reward.description ?? '').isNotEmpty)
+                  Text(
+                    reward.description!,
+                    style: text.bodySmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
               ],
             ),
           ),
-          AppSpacing.hSm,
+          if (onDelete != null)
+            IconButton(
+              onPressed: onDelete,
+              tooltip: l10n.delete,
+              icon: Icon(Icons.delete_outline_rounded, color: scheme.outline),
+            ),
           FilledButton(
             onPressed: enabled ? onRedeem : null,
             style: FilledButton.styleFrom(
@@ -66,7 +87,11 @@ class ShopRewardCard extends StatelessWidget {
               children: [
                 const Icon(Icons.paid_rounded, size: 16),
                 const SizedBox(width: 4),
-                Text(reward.isSoldOut ? 'Sold out' : Formatters.count(reward.goldCost)),
+                Text(
+                  reward.isSoldOut
+                      ? l10n.soldOut
+                      : Formatters.count(reward.goldCost),
+                ),
               ],
             ),
           ),

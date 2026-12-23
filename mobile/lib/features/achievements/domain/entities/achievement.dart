@@ -41,5 +41,6 @@ class Achievement {
 
   bool get isUnlocked => unlocked || progress >= 1;
 
-  Color get rarityColor => AppColors.rarity[rarity] ?? AppColors.rarity['BRONZE']!;
+  Color get rarityColor =>
+      AppColors.rarity[rarity] ?? AppColors.rarity['BRONZE']!;
 }

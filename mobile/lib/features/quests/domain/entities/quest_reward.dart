@@ -7,10 +7,11 @@ class QuestReward {
     required this.leveledUp,
     required this.newLevel,
     this.skillKey,
-    this.skillXp = 0,
     this.bossDamage = 0,
     this.bossDefeated = false,
     this.streakCount = 0,
+    this.streakMilestone,
+    this.fatigued = false,
   });
 
   final int xpAwarded;
@@ -18,8 +19,13 @@ class QuestReward {
   final bool leveledUp;
   final int newLevel;
   final String? skillKey;
-  final int skillXp;
   final int bossDamage;
   final bool bossDefeated;
   final int streakCount;
+
+  /// Set when this completion reached a streak milestone.
+  final int? streakMilestone;
+
+  /// Energy ran out, so the reward was smaller.
+  final bool fatigued;
 }

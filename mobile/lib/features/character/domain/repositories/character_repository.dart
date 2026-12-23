@@ -12,4 +12,6 @@ abstract interface class CharacterRepository {
     required CharacterClassType characterClass,
     required String avatarKey,
   });
+
+  Future<Result<Character>> setTimezone(String timezone);
 }

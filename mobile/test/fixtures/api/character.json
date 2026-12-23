@@ -1,0 +1,23 @@
+{
+ "data": {
+  "id": "cmxzml4gh0001xsqul8pzxw4f",
+  "name": "Алекс",
+  "avatarKey": "default",
+  "characterClass": "MAGE",
+  "level": 7,
+  "xp": 1827,
+  "xpToNext": 1852,
+  "levelProgress": 0.9865010799136069,
+  "totalXp": "6115",
+  "gold": 2954,
+  "hp": 146,
+  "maxHp": 160,
+  "energy": 115,
+  "maxEnergy": 115,
+  "activeTitle": "Pathfinder",
+  "timezone": "UTC"
+ },
+ "meta": {
+  "timestamp": "2026-12-23T04:21:24.851Z"
+ }
+}

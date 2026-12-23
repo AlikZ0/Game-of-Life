@@ -40,19 +40,20 @@ class XpBar extends StatelessWidget {
                 color: background ?? scheme.surfaceContainerHighest,
               ),
               LayoutBuilder(
-                builder: (context, constraints) => TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: value.clamp(0, 1)),
-                  duration: const Duration(milliseconds: 650),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, v, _) => Container(
-                    height: height,
-                    width: constraints.maxWidth * v,
-                    decoration: BoxDecoration(
-                      gradient: gradient,
-                      borderRadius: BorderRadius.circular(height),
+                builder: (context, constraints) =>
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: value.clamp(0, 1)),
+                      duration: const Duration(milliseconds: 650),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, v, _) => Container(
+                        height: height,
+                        width: constraints.maxWidth * v,
+                        decoration: BoxDecoration(
+                          gradient: gradient,
+                          borderRadius: BorderRadius.circular(height),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
               ),
             ],
           ),

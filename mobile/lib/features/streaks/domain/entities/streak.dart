@@ -12,7 +12,19 @@ class Streak {
   final int freezeCount;
   final String? lastActiveDay; // YYYY-MM-DD
 
-  static const milestones = [3, 7, 14, 30, 60, 100, 365];
+  /// Days in a row → bonus gold.
+  static const milestoneGold = {
+    3: 25,
+    7: 75,
+    14: 150,
+    30: 400,
+    60: 1000,
+    100: 2500,
+    365: 15000,
+  };
+  static Iterable<int> get milestones => milestoneGold.keys;
+
+  static const freezePrice = 40;
 
   /// The next milestone the user is working toward.
   int get nextMilestone =>

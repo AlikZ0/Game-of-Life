@@ -9,7 +9,9 @@ class StreakRemoteDataSource {
 
   Future<StreakModel> me() async {
     final res = await _dio.get<Map<String, dynamic>>(ApiEndpoints.streak);
-    final data = (res.data?['data'] ?? res.data ?? const {}) as Map<String, dynamic>;
+    final data = res.data!;
     return StreakModel.fromJson(data);
   }
+
+  Future<void> buyFreeze() => _dio.post<void>(ApiEndpoints.streakFreezes);
 }

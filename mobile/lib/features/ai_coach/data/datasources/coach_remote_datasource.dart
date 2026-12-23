@@ -7,9 +7,12 @@ class CoachRemoteDataSource {
   const CoachRemoteDataSource(this._dio);
   final Dio _dio;
 
-  Future<CoachAnalysisModel> analyze() async {
-    final res = await _dio.get<Map<String, dynamic>>(ApiEndpoints.coachAnalyze);
-    final data = (res.data?['data'] ?? res.data ?? const {}) as Map<String, dynamic>;
+  Future<CoachAnalysisModel> analyze(String language) async {
+    final res = await _dio.get<Map<String, dynamic>>(
+      ApiEndpoints.coachAnalyze,
+      options: Options(headers: {'Accept-Language': language}),
+    );
+    final data = res.data!;
     return CoachAnalysisModel.fromJson(data);
   }
 }

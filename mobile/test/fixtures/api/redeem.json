@@ -1,0 +1,21 @@
+{
+ "data": {
+  "coupon": {
+   "id": "cmxzml843001110tbzy99gzyv",
+   "characterId": "cmxzml4gh0001xsqul8pzxw4f",
+   "itemType": "REWARD_COUPON",
+   "refKey": "cmxzml4iq00gwxsqufqf0zlrs",
+   "name": "Час игр без угрызений",
+   "quantity": 1,
+   "equipped": false,
+   "metadata": {
+    "redeemedAt": "2026-12-23T04:21:25.202Z"
+   },
+   "acquiredAt": "2026-12-23T04:21:25.203Z"
+  },
+  "goldBalance": 4044
+ },
+ "meta": {
+  "timestamp": "2026-12-23T04:21:25.204Z"
+ }
+}

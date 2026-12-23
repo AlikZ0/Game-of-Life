@@ -8,6 +8,7 @@ import '../../../../core/widgets/glass_card.dart';
 import '../providers/skills_providers.dart';
 import '../widgets/skill_heatmap.dart';
 import '../widgets/skill_tile.dart';
+import '../../../../core/l10n/labels.dart';
 
 /// Skills tab: an activity heatmap card followed by a list of skills with
 /// progress bars.
@@ -29,12 +30,15 @@ class SkillsScreen extends ConsumerWidget {
         },
         child: skills.when(
           loading: () => const LoadingView(),
-          error: (e, _) => ErrorView(message: e.toString(), onRetry: () => ref.invalidate(skillsProvider)),
+          error: (e, _) => ErrorView(
+            message: l10n.errorText(e),
+            onRetry: () => ref.invalidate(skillsProvider),
+          ),
           data: (list) {
             if (list.isEmpty) {
-              return const EmptyView(
-                title: 'No skills yet',
-                subtitle: 'Complete quests linked to skills to start leveling them.',
+              return EmptyView(
+                title: l10n.skillsEmpty,
+                subtitle: l10n.skillsEmptyHint,
                 icon: Icons.auto_graph_rounded,
               );
             }
@@ -45,16 +49,17 @@ class SkillsScreen extends ConsumerWidget {
                   blur: false,
                   child: heatmap.maybeWhen(
                     data: (cells) => SkillHeatmap(cells: cells),
-                    orElse: () => const SizedBox(height: 120, child: LoadingView()),
+                    orElse: () =>
+                        const SizedBox(height: 120, child: LoadingView()),
                   ),
                 ),
                 AppSpacing.vXl,
-                Text(l10n.yourSkills, style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  l10n.yourSkills,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 AppSpacing.vLg,
-                for (final s in list) ...[
-                  SkillTile(skill: s),
-                  AppSpacing.vMd,
-                ],
+                for (final s in list) ...[SkillTile(skill: s), AppSpacing.vMd],
               ],
             );
           },

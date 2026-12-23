@@ -33,24 +33,27 @@ class CharacterCreationState {
     ApiException? error,
     bool? created,
     bool clearError = false,
-  }) =>
-      CharacterCreationState(
-        name: name ?? this.name,
-        selectedClass: selectedClass ?? this.selectedClass,
-        avatarKey: avatarKey ?? this.avatarKey,
-        isSubmitting: isSubmitting ?? this.isSubmitting,
-        error: clearError ? null : (error ?? this.error),
-        created: created ?? this.created,
-      );
+  }) => CharacterCreationState(
+    name: name ?? this.name,
+    selectedClass: selectedClass ?? this.selectedClass,
+    avatarKey: avatarKey ?? this.avatarKey,
+    isSubmitting: isSubmitting ?? this.isSubmitting,
+    error: clearError ? null : (error ?? this.error),
+    created: created ?? this.created,
+  );
 }
 
-class CharacterCreationController extends StateNotifier<CharacterCreationState> {
-  CharacterCreationController(this._ref) : super(const CharacterCreationState());
+class CharacterCreationController
+    extends StateNotifier<CharacterCreationState> {
+  CharacterCreationController(this._ref)
+    : super(const CharacterCreationState());
 
   final Ref _ref;
 
-  void setName(String value) => state = state.copyWith(name: value, clearError: true);
-  void selectClass(CharacterClassType c) => state = state.copyWith(selectedClass: c);
+  void setName(String value) =>
+      state = state.copyWith(name: value, clearError: true);
+  void selectClass(CharacterClassType c) =>
+      state = state.copyWith(selectedClass: c);
   void selectAvatar(String key) => state = state.copyWith(avatarKey: key);
 
   /// Creates the character; returns true on success so the screen can trigger
@@ -80,6 +83,7 @@ class CharacterCreationController extends StateNotifier<CharacterCreationState> 
 }
 
 final characterCreationControllerProvider =
-    StateNotifierProvider.autoDispose<CharacterCreationController, CharacterCreationState>(
-  (ref) => CharacterCreationController(ref),
-);
+    StateNotifierProvider.autoDispose<
+      CharacterCreationController,
+      CharacterCreationState
+    >((ref) => CharacterCreationController(ref));

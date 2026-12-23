@@ -1,7 +1,7 @@
 import 'quest_enums.dart';
 
-/// Domain entity for a Quest. Mirrors the Prisma `Quest` model. Reward preview
-/// helpers apply the difficulty multiplier the backend uses at completion time.
+/// Domain entity for a Quest. Rewards come from the API ready to show; only
+/// the streak bonus is added at completion time.
 class Quest {
   const Quest({
     required this.id,
@@ -16,8 +16,9 @@ class Quest {
     required this.energyCost,
     this.bossId,
     required this.damage,
-    this.dueAt,
+    this.daysOfWeek = const [],
     this.completedForPeriod = false,
+    this.dueToday = true,
   });
 
   final String id;
@@ -34,34 +35,36 @@ class Quest {
 
   final String? bossId;
   final int damage;
-  final DateTime? dueAt;
+
+  /// Weekdays a daily quest is due on, 1 = Monday; empty means every day.
+  final List<int> daysOfWeek;
 
   /// Whether the quest is already completed for the current period (day/week/
   /// month). Drives the checkbox state on the dashboard.
   final bool completedForPeriod;
 
+  /// False on days excluded by [daysOfWeek].
+  final bool dueToday;
+
   bool get isLinkedToBoss => bossId != null;
 
-  /// XP actually awarded once the difficulty multiplier is applied.
-  int get scaledXp => (xpReward * difficulty.multiplier).round();
-  int get scaledGold => (goldReward * difficulty.multiplier).round();
-
   Quest copyWith({QuestStatus? status, bool? completedForPeriod}) => Quest(
-        id: id,
-        title: title,
-        description: description,
-        cadence: cadence,
-        difficulty: difficulty,
-        status: status ?? this.status,
-        xpReward: xpReward,
-        goldReward: goldReward,
-        skillKey: skillKey,
-        energyCost: energyCost,
-        bossId: bossId,
-        damage: damage,
-        dueAt: dueAt,
-        completedForPeriod: completedForPeriod ?? this.completedForPeriod,
-      );
+    id: id,
+    title: title,
+    description: description,
+    cadence: cadence,
+    difficulty: difficulty,
+    status: status ?? this.status,
+    xpReward: xpReward,
+    goldReward: goldReward,
+    skillKey: skillKey,
+    energyCost: energyCost,
+    bossId: bossId,
+    damage: damage,
+    daysOfWeek: daysOfWeek,
+    completedForPeriod: completedForPeriod ?? this.completedForPeriod,
+    dueToday: dueToday,
+  );
 }
 
 /// Draft used by the create/edit sheet before it becomes a persisted [Quest].
@@ -74,6 +77,7 @@ class QuestDraft {
     this.difficulty = QuestDifficulty.medium,
     this.skillKey,
     this.bossId,
+    this.daysOfWeek = const [],
   });
 
   final String? id;
@@ -83,34 +87,25 @@ class QuestDraft {
   final QuestDifficulty difficulty;
   final String? skillKey;
   final String? bossId;
+  final List<int> daysOfWeek;
 
   bool get isEditing => id != null;
 
+  /// Every field is sent, so that clearing one on edit takes effect.
   Map<String, dynamic> toJson() => {
-        'title': title.trim(),
-        if (description != null && description!.trim().isNotEmpty)
-          'description': description!.trim(),
-        'cadence': cadence.apiValue,
-        'difficulty': difficulty.apiValue,
-        if (skillKey != null) 'skillKey': skillKey,
-        if (bossId != null) 'bossId': bossId,
-      };
-
-  QuestDraft copyWith({
-    String? title,
-    String? description,
-    QuestCadence? cadence,
-    QuestDifficulty? difficulty,
-    String? skillKey,
-    String? bossId,
-  }) =>
-      QuestDraft(
-        id: id,
-        title: title ?? this.title,
-        description: description ?? this.description,
-        cadence: cadence ?? this.cadence,
-        difficulty: difficulty ?? this.difficulty,
-        skillKey: skillKey ?? this.skillKey,
-        bossId: bossId ?? this.bossId,
-      );
+    'title': title.trim(),
+    'description': description?.trim() ?? '',
+    'cadence': cadence.apiValue,
+    'difficulty': difficulty.apiValue,
+    'skillKey': skillKey,
+    'bossId': bossId,
+    'repeatRule':
+        cadence == QuestCadence.daily &&
+            daysOfWeek.isNotEmpty &&
+            daysOfWeek.length < 7
+        ? {
+            'daysOfWeek': [...daysOfWeek]..sort(),
+          }
+        : null,
+  };
 }

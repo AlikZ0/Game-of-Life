@@ -2,13 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/config/di.dart';
 import '../../../../core/network/api_exception.dart';
-import '../../../character/presentation/providers/character_providers.dart';
 import '../../data/datasources/quest_remote_datasource.dart';
 import '../../data/repositories_impl/quest_repository_impl.dart';
 import '../../domain/entities/quest.dart';
 import '../../domain/entities/quest_reward.dart';
 import '../../domain/repositories/quest_repository.dart';
 import '../../domain/usecases/complete_quest_usecase.dart';
+import '../../../../core/config/refresh.dart';
+import '../../../../core/utils/result.dart';
+import '../../../bosses/presentation/providers/bosses_providers.dart';
 
 // ── DI ────────────────────────────────────────────────────────────────────
 final questRemoteDataSourceProvider = Provider<QuestRemoteDataSource>(
@@ -19,92 +21,69 @@ final questRepositoryProvider = Provider<QuestRepository>(
   (ref) => QuestRepositoryImpl(ref.watch(questRemoteDataSourceProvider)),
 );
 
-final completeQuestProvider =
-    Provider((ref) => CompleteQuest(ref.watch(questRepositoryProvider)));
+final completeQuestProvider = Provider(
+  (ref) => CompleteQuest(ref.watch(questRepositoryProvider)),
+);
 
 /// Selected cadence filter on the dashboard (null = all).
 final questCadenceFilterProvider = StateProvider<String?>((ref) => null);
 
-/// The dashboard's quest list. An [AsyncNotifier] so it can expose imperative
-/// mutations (complete/create/archive) with optimistic updates + refresh.
+/// The player's active quests. Mutations throw an [ApiException] on failure.
 class QuestsController extends AsyncNotifier<List<Quest>> {
   QuestRepository get _repo => ref.read(questRepositoryProvider);
 
   @override
-  Future<List<Quest>> build() async {
-    final cadence = ref.watch(questCadenceFilterProvider);
-    final result = await _repo.getQuests(cadence: cadence);
-    return result.fold(onSuccess: (q) => q, onFailure: (e) => throw e);
+  Future<List<Quest>> build() {
+    ref.watch(questRepositoryProvider); // another session, another list
+    return _fetch();
   }
 
+  Future<List<Quest>> _fetch() async =>
+      _unwrap(await ref.read(questRepositoryProvider).getQuests());
+
+  /// Reloads the list, keeping the current one on screen meanwhile.
   Future<void> refresh() async {
-    state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() async {
-      final result = await _repo.getQuests(
-        cadence: ref.read(questCadenceFilterProvider),
-      );
-      return result.fold(onSuccess: (q) => q, onFailure: (e) => throw e);
-    });
+    state = await AsyncValue.guard(_fetch);
   }
 
-  /// Optimistically marks a quest complete, then commits the reward. On failure
-  /// the previous state is restored and the error rethrown for the UI.
+  /// Marks a quest complete right away, then commits it. On failure the
+  /// previous state is restored.
   Future<QuestReward> complete(String questId) async {
-    final previous = state.valueOrNull ?? const <Quest>[];
-    state = AsyncValue.data([
-      for (final q in previous)
-        if (q.id == questId) q.copyWith(completedForPeriod: true) else q,
-    ]);
-
-    final result = await ref.read(completeQuestProvider)(questId);
-    return result.fold(
-      onSuccess: (reward) {
-        // Character stats (XP/gold/level) changed — refresh the header.
-        ref.invalidate(myCharacterProvider);
-        return reward;
-      },
-      onFailure: (e) {
-        state = AsyncValue.data(previous); // rollback
-        throw e;
-      },
-    );
+    final previous = state;
+    _update((q) => q.id == questId ? q.copyWith(completedForPeriod: true) : q);
+    try {
+      final reward = _unwrap(await ref.read(completeQuestProvider)(questId));
+      refreshProgress(ref.invalidate);
+      return reward;
+    } catch (_) {
+      state = previous;
+      rethrow;
+    }
   }
 
-  Future<void> create(QuestDraft draft) async {
-    final result = await _repo.createQuest(draft);
-    result.fold(
-      onSuccess: (quest) {
-        state = AsyncValue.data([quest, ...?state.valueOrNull]);
-      },
-      onFailure: (ApiException e) => throw e,
+  Future<void> save(QuestDraft draft) async {
+    _unwrap(
+      draft.isEditing
+          ? await _repo.updateQuest(draft)
+          : await _repo.createQuest(draft),
     );
-  }
-
-  Future<void> saveQuest(QuestDraft draft) async {
-    final result = await _repo.updateQuest(draft);
-    result.fold(
-      onSuccess: (updated) {
-        state = AsyncValue.data([
-          for (final q in state.valueOrNull ?? const <Quest>[])
-            if (q.id == updated.id) updated else q,
-        ]);
-      },
-      onFailure: (ApiException e) => throw e,
-    );
+    ref.invalidate(bossesProvider);
+    await refresh();
   }
 
   Future<void> archive(String questId) async {
-    final previous = state.valueOrNull ?? const <Quest>[];
-    state = AsyncValue.data(previous.where((q) => q.id != questId).toList());
-    final result = await _repo.archiveQuest(questId);
-    result.fold(
-      onSuccess: (_) {},
-      onFailure: (e) {
-        state = AsyncValue.data(previous);
-        throw e;
-      },
-    );
+    _unwrap(await _repo.archiveQuest(questId));
+    ref.invalidate(bossesProvider);
+    await refresh();
   }
+
+  void _update(Quest Function(Quest) change) {
+    final quests = state.valueOrNull;
+    if (quests != null) state = AsyncData([for (final q in quests) change(q)]);
+  }
+
+  T _unwrap<T>(Result<T> result) =>
+      result.fold(onSuccess: (value) => value, onFailure: (e) => throw e);
 }
 
 final questsControllerProvider =

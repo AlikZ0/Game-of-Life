@@ -1,0 +1,12 @@
+{
+ "data": {
+  "tier": "PREMIUM",
+  "status": "ACTIVE",
+  "provider": null,
+  "currentPeriodEnd": "2027-12-23T04:21:20.358Z",
+  "cancelAtPeriodEnd": false
+ },
+ "meta": {
+  "timestamp": "2026-12-23T04:21:24.940Z"
+ }
+}

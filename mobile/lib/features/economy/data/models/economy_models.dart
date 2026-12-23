@@ -7,7 +7,7 @@ part 'economy_models.freezed.dart';
 part 'economy_models.g.dart';
 
 @freezed
-class InventoryItemModel with _$InventoryItemModel {
+abstract class InventoryItemModel with _$InventoryItemModel {
   const InventoryItemModel._();
 
   const factory InventoryItemModel({
@@ -25,17 +25,17 @@ class InventoryItemModel with _$InventoryItemModel {
       _$InventoryItemModelFromJson(json);
 
   InventoryItem toEntity() => InventoryItem(
-        id: id,
-        itemType: itemType,
-        refKey: refKey,
-        name: name,
-        quantity: quantity,
-        equipped: equipped,
-      );
+    id: id,
+    itemType: itemType,
+    refKey: refKey,
+    name: name,
+    quantity: quantity,
+    equipped: equipped,
+  );
 }
 
 @freezed
-class ShopRewardModel with _$ShopRewardModel {
+abstract class ShopRewardModel with _$ShopRewardModel {
   const ShopRewardModel._();
 
   const factory ShopRewardModel({
@@ -54,13 +54,13 @@ class ShopRewardModel with _$ShopRewardModel {
       _$ShopRewardModelFromJson(json);
 
   ShopReward toEntity() => ShopReward(
-        id: id,
-        title: title,
-        description: description,
-        icon: icon,
-        goldCost: goldCost,
-        stock: stock,
-        timesRedeemed: timesRedeemed,
-        isActive: isActive,
-      );
+    id: id,
+    title: title,
+    description: description,
+    icon: icon,
+    goldCost: goldCost,
+    stock: stock,
+    timesRedeemed: timesRedeemed,
+    isActive: isActive,
+  );
 }

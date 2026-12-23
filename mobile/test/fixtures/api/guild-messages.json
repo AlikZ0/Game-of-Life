@@ -1,0 +1,47 @@
+{
+ "data": [
+  {
+   "id": "cmxzml4j200hjxsqukgk4kser",
+   "guildId": "cmxzml4iz00haxsqup2qlvkeg",
+   "characterId": "cmxzml4go000cxsqu5l98geuk",
+   "body": "Доброе утро! Кто сегодня бегает?",
+   "createdAt": "2026-12-23T02:46:20.358Z",
+   "authorName": "Мира"
+  },
+  {
+   "id": "cmxzml4j200hkxsqunvw9ud4s",
+   "guildId": "cmxzml4iz00haxsqup2qlvkeg",
+   "characterId": "cmxzml4gv000yxsquc2xnjeb7",
+   "body": "Я уже, 5 км",
+   "createdAt": "2026-12-23T02:53:20.358Z",
+   "authorName": "Ника"
+  },
+  {
+   "id": "cmxzml4j200hlxsquojp02wik",
+   "guildId": "cmxzml4iz00haxsqup2qlvkeg",
+   "characterId": "cmxzml4gs000nxsqu83a3fnju",
+   "body": "До цели недели осталось совсем чуть-чуть!",
+   "createdAt": "2026-12-23T03:41:20.358Z",
+   "authorName": "Лео"
+  },
+  {
+   "id": "cmxzml4j200hmxsqufuzfufz7",
+   "guildId": "cmxzml4iz00haxsqup2qlvkeg",
+   "characterId": "cmxzml4gh0001xsqul8pzxw4f",
+   "body": "Сегодня добиваю босса — проект в релиз",
+   "createdAt": "2026-12-23T03:56:20.358Z",
+   "authorName": "Алекс"
+  },
+  {
+   "id": "cmxzml4j200hnxsqu912jv5bk",
+   "guildId": "cmxzml4iz00haxsqup2qlvkeg",
+   "characterId": "cmxzml4go000cxsqu5l98geuk",
+   "body": "Держим кулаки!",
+   "createdAt": "2026-12-23T04:09:20.358Z",
+   "authorName": "Мира"
+  }
+ ],
+ "meta": {
+  "timestamp": "2026-12-23T04:21:25.020Z"
+ }
+}

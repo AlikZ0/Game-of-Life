@@ -12,8 +12,7 @@ class LoginWithEmail {
   Future<Result<AuthSession>> call({
     required String email,
     required String password,
-  }) =>
-      _repo.loginWithEmail(email: email.trim(), password: password);
+  }) => _repo.loginWithEmail(email: email.trim(), password: password);
 }
 
 class RegisterWithEmail {
@@ -23,26 +22,23 @@ class RegisterWithEmail {
   Future<Result<AuthSession>> call({
     required String email,
     required String password,
-  }) =>
-      _repo.registerWithEmail(email: email.trim(), password: password);
+  }) => _repo.registerWithEmail(email: email.trim(), password: password);
 }
 
 class LoginWithGoogle {
   const LoginWithGoogle(this._repo);
   final AuthRepository _repo;
 
-  Future<Result<AuthSession>> call(String idToken) => _repo.loginWithGoogle(idToken);
+  Future<Result<AuthSession>> call(String idToken) =>
+      _repo.loginWithGoogle(idToken);
 }
 
 class LoginWithApple {
   const LoginWithApple(this._repo);
   final AuthRepository _repo;
 
-  Future<Result<AuthSession>> call({
-    required String identityToken,
-    String? fullName,
-  }) =>
-      _repo.loginWithApple(identityToken: identityToken, fullName: fullName);
+  Future<Result<AuthSession>> call(String idToken) =>
+      _repo.loginWithApple(idToken);
 }
 
 class LogoutUseCase {

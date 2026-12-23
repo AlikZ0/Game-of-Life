@@ -44,14 +44,27 @@ class ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.wifi_tethering_error_rounded, size: 48, color: AppColors.danger),
+            const Icon(
+              Icons.wifi_tethering_error_rounded,
+              size: 48,
+              color: AppColors.danger,
+            ),
             AppSpacing.vLg,
-            Text(l10n.loadingError, style: text.titleMedium, textAlign: TextAlign.center),
+            Text(
+              l10n.loadingError,
+              style: text.titleMedium,
+              textAlign: TextAlign.center,
+            ),
             AppSpacing.gapXs,
             Text(message, style: text.bodySmall, textAlign: TextAlign.center),
             if (onRetry != null) ...[
               AppSpacing.vXl,
-              PrimaryButton(label: l10n.retry, icon: Icons.refresh_rounded, expand: false, onPressed: onRetry),
+              PrimaryButton(
+                label: l10n.retry,
+                icon: Icons.refresh_rounded,
+                expand: false,
+                onPressed: onRetry,
+              ),
             ],
           ],
         ),
@@ -97,7 +110,11 @@ class EmptyView extends StatelessWidget {
             Text(title, style: text.titleMedium, textAlign: TextAlign.center),
             if (subtitle != null) ...[
               AppSpacing.gapXs,
-              Text(subtitle!, style: text.bodySmall, textAlign: TextAlign.center),
+              Text(
+                subtitle!,
+                style: text.bodySmall,
+                textAlign: TextAlign.center,
+              ),
             ],
             if (action != null) ...[AppSpacing.vXl, action!],
           ],

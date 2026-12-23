@@ -8,7 +8,7 @@ part 'quest_model.g.dart';
 
 /// DTO for the API `Quest` resource.
 @freezed
-class QuestModel with _$QuestModel {
+abstract class QuestModel with _$QuestModel {
   const QuestModel._();
 
   const factory QuestModel({
@@ -24,26 +24,39 @@ class QuestModel with _$QuestModel {
     @JsonKey(name: 'energyCost') @Default(10) int energyCost,
     @JsonKey(name: 'bossId') String? bossId,
     @Default(10) int damage,
-    @JsonKey(name: 'dueAt') DateTime? dueAt,
-    @JsonKey(name: 'completedForPeriod') @Default(false) bool completedForPeriod,
+    RepeatRuleModel? repeatRule,
+    @Default(false) bool completedThisPeriod,
+    @Default(true) bool dueToday,
   }) = _QuestModel;
 
-  factory QuestModel.fromJson(Map<String, dynamic> json) => _$QuestModelFromJson(json);
+  factory QuestModel.fromJson(Map<String, dynamic> json) =>
+      _$QuestModelFromJson(json);
 
   Quest toEntity() => Quest(
-        id: id,
-        title: title,
-        description: description,
-        cadence: QuestCadence.fromApi(cadence),
-        difficulty: QuestDifficulty.fromApi(difficulty),
-        status: QuestStatus.fromApi(status),
-        xpReward: xpReward,
-        goldReward: goldReward,
-        skillKey: skillKey,
-        energyCost: energyCost,
-        bossId: bossId,
-        damage: damage,
-        dueAt: dueAt,
-        completedForPeriod: completedForPeriod,
-      );
+    id: id,
+    title: title,
+    description: description,
+    cadence: QuestCadence.fromApi(cadence),
+    difficulty: QuestDifficulty.fromApi(difficulty),
+    status: QuestStatus.fromApi(status),
+    xpReward: xpReward,
+    goldReward: goldReward,
+    skillKey: skillKey,
+    energyCost: energyCost,
+    bossId: bossId,
+    damage: damage,
+    daysOfWeek: repeatRule?.daysOfWeek ?? const [],
+    completedForPeriod: completedThisPeriod,
+    dueToday: dueToday,
+  );
+}
+
+/// Weekdays a daily quest is due on, 1 = Monday … 7 = Sunday.
+@freezed
+abstract class RepeatRuleModel with _$RepeatRuleModel {
+  const factory RepeatRuleModel({@Default(<int>[]) List<int> daysOfWeek}) =
+      _RepeatRuleModel;
+
+  factory RepeatRuleModel.fromJson(Map<String, dynamic> json) =>
+      _$RepeatRuleModelFromJson(json);
 }

@@ -1,0 +1,15 @@
+{
+ "data": {
+  "accessToken": "access-token",
+  "refreshToken": "refresh-token",
+  "expiresIn": 900,
+  "hasCharacter": true,
+  "user": {
+   "id": "cmxzml4gh0000xsqua7hbftd0",
+   "email": "hero@demo.lifequest.app"
+  }
+ },
+ "meta": {
+  "timestamp": "2026-12-23T04:21:24.835Z"
+ }
+}

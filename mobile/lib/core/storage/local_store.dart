@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 /// Hive-backed local cache for non-sensitive data: offline snapshots of the
@@ -14,7 +15,9 @@ class LocalStore {
 
   static const String kOnboardingSeen = 'onboarding_seen';
   static const String kThemeMode = 'theme_mode'; // system | dark | light
-  static const String kLocale = 'locale'; // null → follow system; else language code
+  static const String kLocale =
+      'locale'; // null → follow system; else language code
+  static const String kPushEnabled = 'push_enabled';
   static const String kCachedCharacter = 'cached_character';
 
   /// Initialize Hive and open the app's boxes. Call once in bootstrap.
@@ -25,12 +28,25 @@ class LocalStore {
     return LocalStore._(prefs, cache);
   }
 
-  // - Preferences -
-  bool get onboardingSeen => _prefs.get(kOnboardingSeen, defaultValue: false) as bool;
-  Future<void> setOnboardingSeen(bool value) => _prefs.put(kOnboardingSeen, value);
+  /// Keeps everything in memory, for tests.
+  @visibleForTesting
+  static Future<LocalStore> inMemory() async => LocalStore._(
+    await Hive.openBox(_prefsBox, bytes: Uint8List(0)),
+    await Hive.openBox(_cacheBox, bytes: Uint8List(0)),
+  );
 
-  String get themeMode => _prefs.get(kThemeMode, defaultValue: 'system') as String;
+  // - Preferences -
+  bool get onboardingSeen =>
+      _prefs.get(kOnboardingSeen, defaultValue: false) as bool;
+  Future<void> setOnboardingSeen(bool value) =>
+      _prefs.put(kOnboardingSeen, value);
+
+  String get themeMode =>
+      _prefs.get(kThemeMode, defaultValue: 'dark') as String;
   Future<void> setThemeMode(String value) => _prefs.put(kThemeMode, value);
+
+  bool get pushEnabled => _prefs.get(kPushEnabled, defaultValue: false) as bool;
+  Future<void> setPushEnabled(bool value) => _prefs.put(kPushEnabled, value);
 
   /// Preferred locale language code (e.g. `en`, `ru`). `null` means follow the
   /// device locale.

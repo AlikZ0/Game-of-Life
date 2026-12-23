@@ -5,7 +5,6 @@ class Boss {
     required this.id,
     required this.name,
     this.description,
-    required this.imageKey,
     required this.maxHp,
     required this.currentHp,
     required this.status,
@@ -17,7 +16,6 @@ class Boss {
   final String id;
   final String name;
   final String? description;
-  final String imageKey;
   final int maxHp;
   final int currentHp;
   final String status; // ACTIVE | DEFEATED | ABANDONED
@@ -25,6 +23,7 @@ class Boss {
   final int rewardGold;
   final DateTime? deadline;
 
+  bool get isActive => status == 'ACTIVE';
   bool get isDefeated => status == 'DEFEATED' || currentHp <= 0;
 
   /// Remaining HP as a fraction, 0..1.

@@ -1,0 +1,55 @@
+{
+ "data": [
+  {
+   "id": "cmxzml4iq00gwxsqufqf0zlrs",
+   "characterId": "cmxzml4gh0001xsqul8pzxw4f",
+   "title": "Час игр без угрызений",
+   "description": null,
+   "icon": "gamepad",
+   "goldCost": 60,
+   "stock": null,
+   "timesRedeemed": 0,
+   "isActive": true,
+   "createdAt": "2026-12-23T04:21:20.546Z"
+  },
+  {
+   "id": "cmxzml4iq00gxxsqujaglqve4",
+   "characterId": "cmxzml4gh0001xsqul8pzxw4f",
+   "title": "Любимая пицца",
+   "description": null,
+   "icon": "pizza",
+   "goldCost": 150,
+   "stock": null,
+   "timesRedeemed": 0,
+   "isActive": true,
+   "createdAt": "2026-12-23T04:21:20.546Z"
+  },
+  {
+   "id": "cmxzml4iq00gyxsquas9fumug",
+   "characterId": "cmxzml4gh0001xsqul8pzxw4f",
+   "title": "Кино с друзьями",
+   "description": null,
+   "icon": "movie",
+   "goldCost": 200,
+   "stock": 2,
+   "timesRedeemed": 0,
+   "isActive": true,
+   "createdAt": "2026-12-23T04:21:20.546Z"
+  },
+  {
+   "id": "cmxzml4iq00gzxsqulphj21fi",
+   "characterId": "cmxzml4gh0001xsqul8pzxw4f",
+   "title": "Новые наушники",
+   "description": null,
+   "icon": "headphones",
+   "goldCost": 2500,
+   "stock": 1,
+   "timesRedeemed": 0,
+   "isActive": true,
+   "createdAt": "2026-12-23T04:21:20.546Z"
+  }
+ ],
+ "meta": {
+  "timestamp": "2026-12-23T04:21:24.900Z"
+ }
+}

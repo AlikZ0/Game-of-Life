@@ -1,0 +1,52 @@
+{
+ "data": [
+  {
+   "id": "cmxzml4j300hoxsquwgv7mejw",
+   "metric": "XP",
+   "status": "ACTIVE",
+   "startAt": "2026-12-19T12:38:00.000Z",
+   "endAt": "2026-12-26T04:21:20.358Z",
+   "createdAt": "2026-12-23T04:21:20.560Z",
+   "challengerId": "cmxzml4gh0001xsqul8pzxw4f",
+   "opponentId": "cmxzml4go000cxsqu5l98geuk",
+   "challengerScore": 340,
+   "opponentScore": 365,
+   "winnerId": null,
+   "isChallenger": true,
+   "opponentName": "Мира"
+  },
+  {
+   "id": "cmxzml4j300hpxsqul843078n",
+   "metric": "QUESTS_COMPLETED",
+   "status": "PENDING",
+   "startAt": "2026-12-23T04:21:20.358Z",
+   "endAt": "2026-12-26T04:21:20.358Z",
+   "createdAt": "2026-12-23T04:21:20.560Z",
+   "challengerId": "cmxzml4gy0019xsqu3w8oh74t",
+   "opponentId": "cmxzml4gh0001xsqul8pzxw4f",
+   "challengerScore": 0,
+   "opponentScore": 0,
+   "winnerId": null,
+   "isChallenger": false,
+   "opponentName": "Тим"
+  },
+  {
+   "id": "cmxzml4j300hqxsqutlx9quqh",
+   "metric": "XP",
+   "status": "FINISHED",
+   "startAt": "2026-12-09T12:29:00.000Z",
+   "endAt": "2026-12-16T12:50:00.000Z",
+   "createdAt": "2026-12-09T12:09:00.000Z",
+   "challengerId": "cmxzml4gh0001xsqul8pzxw4f",
+   "opponentId": "cmxzml4gs000nxsqu83a3fnju",
+   "challengerScore": 412,
+   "opponentScore": 377,
+   "winnerId": "cmxzml4gh0001xsqul8pzxw4f",
+   "isChallenger": true,
+   "opponentName": "Лео"
+  }
+ ],
+ "meta": {
+  "timestamp": "2026-12-23T04:21:24.962Z"
+ }
+}

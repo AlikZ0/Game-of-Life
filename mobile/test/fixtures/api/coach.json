@@ -1,0 +1,56 @@
+{
+ "data": {
+  "summary": "You've completed 112 quests in the last 30 days and you're on a 29-day streak. Strengths: Programming, Fitness. Consider more attention on: Business, Finance, Leadership.",
+  "aiGenerated": false,
+  "questsCompleted30d": 112,
+  "currentStreak": 29,
+  "weakAreas": [
+   "Business",
+   "Finance",
+   "Leadership"
+  ],
+  "strengths": [
+   "Programming",
+   "Fitness"
+  ],
+  "suggestedQuests": [
+   {
+    "title": "Work on your side project for 30 minutes",
+    "cadence": "DAILY",
+    "difficulty": "EASY",
+    "skillKey": "business",
+    "reason": "NEGLECTED",
+    "rationale": "Business is under 5% of your recent XP — a small daily habit will rebalance your life."
+   },
+   {
+    "title": "Review your budget / track expenses",
+    "cadence": "DAILY",
+    "difficulty": "EASY",
+    "skillKey": "finance",
+    "reason": "NEGLECTED",
+    "rationale": "Finance is under 5% of your recent XP — a small daily habit will rebalance your life."
+   },
+   {
+    "title": "Mentor or give feedback to someone",
+    "cadence": "DAILY",
+    "difficulty": "EASY",
+    "skillKey": "leadership",
+    "reason": "NEGLECTED",
+    "rationale": "Leadership is under 5% of your recent XP — a small daily habit will rebalance your life."
+   },
+   {
+    "title": "Code for 30 focused minutes",
+    "cadence": "DAILY",
+    "difficulty": "MEDIUM",
+    "skillKey": "programming",
+    "reason": "STRENGTH",
+    "rationale": "Keep the momentum on Programming, one of your strengths."
+   }
+  ],
+  "predictedLevelIn30d": 17,
+  "premium": true
+ },
+ "meta": {
+  "timestamp": "2026-12-23T04:21:24.997Z"
+ }
+}

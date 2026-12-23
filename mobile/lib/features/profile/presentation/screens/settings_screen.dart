@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:life_quest/l10n/app_localizations.dart';
 
-import '../../../../core/config/di.dart';
 import '../../../../core/l10n/locale_controller.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
+import '../../../../core/config/env.dart';
+import '../../../../core/widgets/feedback.dart';
+import '../../../../core/push/push_service.dart';
+import '../../../../core/theme/theme_controller.dart';
+import '../../../../core/theme/app_colors.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-/// Settings: theme, notifications, account, and about. Theme preference is
-/// persisted to [LocalStore]; a full impl would drive an app-level ThemeMode
-/// provider to rebuild [MaterialApp].
+/// Settings: appearance, notifications, account, and about.
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
@@ -18,12 +21,36 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  bool _notifications = true;
+  Future<void> _toggleReminders(bool on) async {
+    final l10n = AppLocalizations.of(context);
+    final push = ref.read(pushServiceProvider);
+    await runAction(context, () async {
+      if (!on) return push.disable();
+      final allowed = await push.enable();
+      if (!allowed && mounted) showMessage(context, l10n.notificationsBlocked);
+    });
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _deleteAccount() async {
+    final password = await showDialog<String>(
+      context: context,
+      builder: (_) => const _DeleteAccountDialog(),
+    );
+    if (password == null || !mounted) return;
+    await runAction(
+      context,
+      () => ref
+          .read(authControllerProvider.notifier)
+          .deleteAccount(password.isEmpty ? null : password),
+      success: AppLocalizations.of(context).accountDeleted,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final store = ref.watch(localStoreProvider);
+    final themeMode = ref.watch(themeModeProvider);
     final localeCode = ref.watch(localeProvider)?.languageCode; // null → system
     final email = ref.watch(authControllerProvider).user?.email ?? '—';
 
@@ -36,19 +63,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ListTile(
             leading: const Icon(Icons.dark_mode_rounded),
             title: Text(l10n.theme),
-            subtitle: Text(_themeLabel(l10n, store.themeMode)),
-            trailing: DropdownButton<String>(
-              value: store.themeMode,
+            trailing: DropdownButton<ThemeMode>(
+              value: themeMode,
               underline: const SizedBox.shrink(),
               items: [
-                DropdownMenuItem(value: 'system', child: Text(l10n.themeSystem)),
-                DropdownMenuItem(value: 'dark', child: Text(l10n.themeDark)),
-                DropdownMenuItem(value: 'light', child: Text(l10n.themeLight)),
+                DropdownMenuItem(
+                  value: ThemeMode.system,
+                  child: Text(l10n.themeSystem),
+                ),
+                DropdownMenuItem(
+                  value: ThemeMode.dark,
+                  child: Text(l10n.themeDark),
+                ),
+                DropdownMenuItem(
+                  value: ThemeMode.light,
+                  child: Text(l10n.themeLight),
+                ),
               ],
-              onChanged: (value) async {
-                if (value == null) return;
-                await store.setThemeMode(value);
-                setState(() {});
+              onChanged: (value) {
+                if (value != null) {
+                  ref.read(themeModeProvider.notifier).setMode(value);
+                }
               },
             ),
           ),
@@ -69,14 +104,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ref.read(localeProvider.notifier).setLocale(value),
             ),
           ),
-          _SectionHeader(l10n.sectionNotifications),
-          SwitchListTile(
-            secondary: const Icon(Icons.notifications_rounded),
-            title: Text(l10n.questReminders),
-            subtitle: Text(l10n.questRemindersSubtitle),
-            value: _notifications,
-            onChanged: (v) => setState(() => _notifications = v),
-          ),
+          if (Env.pushConfigured) ...[
+            _SectionHeader(l10n.sectionNotifications),
+            SwitchListTile(
+              secondary: const Icon(Icons.notifications_rounded),
+              title: Text(l10n.questReminders),
+              subtitle: Text(l10n.questRemindersSubtitle),
+              value: ref.watch(pushServiceProvider).enabled,
+              onChanged: _toggleReminders,
+            ),
+          ],
           _SectionHeader(l10n.sectionAccount),
           ListTile(
             leading: const Icon(Icons.mail_outline_rounded),
@@ -84,10 +121,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             subtitle: Text(email),
           ),
           ListTile(
-            leading: const Icon(Icons.privacy_tip_outlined),
-            title: Text(l10n.privacyPolicy),
-            trailing: const Icon(Icons.open_in_new_rounded, size: 18),
-            onTap: () {},
+            leading: const Icon(Icons.logout_rounded),
+            title: Text(l10n.logout),
+            onTap: () => ref.read(authControllerProvider.notifier).logout(),
+          ),
+          ListTile(
+            leading: const Icon(
+              Icons.delete_forever_rounded,
+              color: AppColors.danger,
+            ),
+            title: Text(
+              l10n.deleteAccount,
+              style: const TextStyle(color: AppColors.danger),
+            ),
+            onTap: _deleteAccount,
           ),
           _SectionHeader(l10n.sectionAbout),
           ListTile(
@@ -95,21 +142,81 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             title: Text(l10n.version),
             subtitle: const Text('1.0.0 (1)'),
           ),
-          ListTile(
-            leading: const Icon(Icons.logout_rounded, color: Colors.redAccent),
-            title: Text(l10n.logout),
-            onTap: () => ref.read(authControllerProvider.notifier).logout(),
-          ),
+          if (Env.privacyPolicyUrl.isNotEmpty)
+            ListTile(
+              leading: const Icon(Icons.privacy_tip_outlined),
+              title: Text(l10n.privacyPolicy),
+              trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+              onTap: () => launchUrl(Uri.parse(Env.privacyPolicyUrl)),
+            ),
+          if (Env.termsUrl.isNotEmpty)
+            ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: Text(l10n.termsOfUse),
+              trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+              onTap: () => launchUrl(Uri.parse(Env.termsUrl)),
+            ),
         ],
       ),
     );
   }
+}
 
-  String _themeLabel(AppLocalizations l10n, String mode) => switch (mode) {
-        'dark' => l10n.themeDark,
-        'light' => l10n.themeLight,
-        _ => l10n.themeSystem,
-      };
+/// Asks for the password; pops it, or an empty string for accounts that sign
+/// in through Google or Apple.
+class _DeleteAccountDialog extends StatefulWidget {
+  const _DeleteAccountDialog();
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  final _password = TextEditingController();
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l10n.deleteAccountTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.deleteAccountBody),
+          AppSpacing.vLg,
+          TextField(
+            controller: _password,
+            obscureText: true,
+            decoration: InputDecoration(
+              labelText: l10n.password,
+              helperText: l10n.deleteAccountPasswordHint,
+              helperMaxLines: 2,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, _password.text),
+          child: Text(
+            l10n.deleteAccount,
+            style: const TextStyle(color: AppColors.danger),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _SectionHeader extends StatelessWidget {
@@ -119,10 +226,17 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.sm),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.sm,
+      ),
       child: Text(
         title.toUpperCase(),
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(letterSpacing: 1),
+        style: Theme.of(
+          context,
+        ).textTheme.labelSmall?.copyWith(letterSpacing: 1),
       ),
     );
   }

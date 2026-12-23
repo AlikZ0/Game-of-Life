@@ -22,7 +22,10 @@ class HpBar extends StatelessWidget {
       borderRadius: BorderRadius.circular(height),
       child: Stack(
         children: [
-          Container(height: height, color: Colors.black.withValues(alpha: 0.35)),
+          Container(
+            height: height,
+            color: Colors.black.withValues(alpha: 0.35),
+          ),
           LayoutBuilder(
             builder: (context, constraints) => TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: fraction.clamp(0, 1)),

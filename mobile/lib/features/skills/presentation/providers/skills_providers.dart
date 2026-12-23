@@ -27,8 +27,10 @@ final skillHeatmapProvider = FutureProvider<List<SkillHeatCell>>((ref) async {
 });
 
 /// A single skill's XP-event history, keyed by the skill's KEY.
-final skillHistoryProvider =
-    FutureProvider.family<SkillHistory, String>((ref, skillKey) async {
+final skillHistoryProvider = FutureProvider.family<SkillHistory, String>((
+  ref,
+  skillKey,
+) async {
   final result = await ref.watch(skillRepositoryProvider).getHistory(skillKey);
   return result.fold(onSuccess: (h) => h, onFailure: (e) => throw e);
 });

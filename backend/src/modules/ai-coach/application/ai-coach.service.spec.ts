@@ -57,8 +57,10 @@ describe('AiCoachService.analyze', () => {
       llmEnabled: true,
       llmText: 'You are crushing it — keep that 3-day streak alive!',
     });
-    const res = await service.analyze(me);
+    const res = await service.analyze(me, 'uk-UA,uk;q=0.9');
     expect(llm.complete).toHaveBeenCalledTimes(1);
+    expect(llm.complete.mock.calls[0][0].prompt).toContain('Ukrainian');
+    expect(res.aiGenerated).toBe(true);
     expect(res.summary).toBe(
       'You are crushing it — keep that 3-day streak alive!',
     );
@@ -72,5 +74,6 @@ describe('AiCoachService.analyze', () => {
     });
     const res = await service.analyze(me);
     expect(res.summary).toContain('12 quests');
+    expect(res.aiGenerated).toBe(false);
   });
 });

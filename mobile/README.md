@@ -42,7 +42,7 @@ Feature modules: `auth`, `character`, `quests`, `skills`, `bosses`, `achievement
 flutter pub get
 
 # Generate Freezed / json_serializable / Riverpod code
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 
 # Run against a local API
 flutter run --dart-define=API_BASE_URL=http://localhost:3000/api/v1
@@ -60,7 +60,7 @@ Any change to a `*.dart` file annotated with `@freezed`, `@JsonSerializable`, or
 `@riverpod` requires re-running:
 
 ```bash
-dart run build_runner watch --delete-conflicting-outputs
+dart run build_runner watch
 ```
 
 The generated `*.g.dart` / `*.freezed.dart` files are git-ignored and must be built locally / in CI.

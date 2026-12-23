@@ -10,26 +10,26 @@ abstract final class AppTheme {
   const AppTheme._();
 
   static ThemeData get dark => _build(
-        brightness: Brightness.dark,
-        bg: AppColors.darkBg,
-        surface: AppColors.darkSurface,
-        surfaceHi: AppColors.darkSurfaceHi,
-        card: AppColors.darkCard,
-        border: AppColors.darkBorder,
-        onSurface: AppColors.textPrimaryDark,
-        onSurfaceMuted: AppColors.textSecondaryDark,
-      );
+    brightness: Brightness.dark,
+    bg: AppColors.darkBg,
+    surface: AppColors.darkSurface,
+    surfaceHi: AppColors.darkSurfaceHi,
+    card: AppColors.darkCard,
+    border: AppColors.darkBorder,
+    onSurface: AppColors.textPrimaryDark,
+    onSurfaceMuted: AppColors.textSecondaryDark,
+  );
 
   static ThemeData get light => _build(
-        brightness: Brightness.light,
-        bg: AppColors.lightBg,
-        surface: AppColors.lightSurface,
-        surfaceHi: AppColors.lightSurfaceHi,
-        card: AppColors.lightCard,
-        border: AppColors.lightBorder,
-        onSurface: AppColors.textPrimaryLight,
-        onSurfaceMuted: AppColors.textSecondaryLight,
-      );
+    brightness: Brightness.light,
+    bg: AppColors.lightBg,
+    surface: AppColors.lightSurface,
+    surfaceHi: AppColors.lightSurfaceHi,
+    card: AppColors.lightCard,
+    border: AppColors.lightBorder,
+    onSurface: AppColors.textPrimaryLight,
+    onSurfaceMuted: AppColors.textSecondaryLight,
+  );
 
   static ThemeData _build({
     required Brightness brightness,
@@ -59,7 +59,10 @@ abstract final class AppTheme {
       outlineVariant: border,
     );
 
-    final TextTheme textTheme = AppTypography.textTheme(onSurface, onSurfaceMuted);
+    final TextTheme textTheme = AppTypography.textTheme(
+      onSurface,
+      onSurfaceMuted,
+    );
 
     return ThemeData(
       useMaterial3: true,
@@ -76,8 +79,9 @@ abstract final class AppTheme {
         elevation: 0,
         centerTitle: false,
         titleTextStyle: textTheme.headlineMedium,
-        systemOverlayStyle:
-            isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        systemOverlayStyle: isDark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
         iconTheme: IconThemeData(color: onSurface),
       ),
       cardTheme: CardThemeData(
@@ -119,8 +123,10 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: surfaceHi,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.lg),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.lg,
+        ),
         hintStyle: textTheme.bodyMedium?.copyWith(color: onSurfaceMuted),
         labelStyle: textTheme.bodyMedium?.copyWith(color: onSurfaceMuted),
         prefixIconColor: onSurfaceMuted,
@@ -143,7 +149,10 @@ abstract final class AppTheme {
         side: BorderSide(color: border),
         labelStyle: textTheme.labelMedium,
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.rPill),
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
+        ),
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: surface,
@@ -172,7 +181,9 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadius.xl),
+          ),
         ),
       ),
       dialogTheme: DialogThemeData(

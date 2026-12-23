@@ -8,6 +8,6 @@ class CoachRepositoryImpl implements CoachRepository {
   final CoachRemoteDataSource _remote;
 
   @override
-  Future<Result<CoachAnalysis>> getAnalysis() =>
-      guardResult(() async => (await _remote.analyze()).toEntity());
+  Future<Result<CoachAnalysis>> getAnalysis(String language) =>
+      guardResult(() async => (await _remote.analyze(language)).toEntity());
 }

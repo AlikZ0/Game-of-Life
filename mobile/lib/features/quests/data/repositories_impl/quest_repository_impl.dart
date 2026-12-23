@@ -9,10 +9,10 @@ class QuestRepositoryImpl implements QuestRepository {
   final QuestRemoteDataSource _remote;
 
   @override
-  Future<Result<List<Quest>>> getQuests({String? cadence}) => guardResult(() async {
-        final models = await _remote.list(cadence: cadence);
-        return models.map((m) => m.toEntity()).toList(growable: false);
-      });
+  Future<Result<List<Quest>>> getQuests() => guardResult(() async {
+    final models = await _remote.list();
+    return models.map((m) => m.toEntity()).toList(growable: false);
+  });
 
   @override
   Future<Result<Quest>> createQuest(QuestDraft draft) =>

@@ -17,5 +17,7 @@ class InventoryItem {
   final bool equipped;
 
   bool get isCosmetic => itemType.startsWith('COSMETIC');
-  bool get isConsumable => itemType.startsWith('CONSUMABLE');
+  bool get isEquippable => isCosmetic || itemType == 'TITLE';
+  bool get isUsable =>
+      itemType.startsWith('CONSUMABLE') || itemType == 'REWARD_COUPON';
 }

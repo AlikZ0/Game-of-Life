@@ -38,7 +38,10 @@ class SocialAuthButton extends StatelessWidget {
                 children: [
                   Icon(icon, size: 20, color: fg),
                   AppSpacing.hMd,
-                  Text(label, style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
+                  Text(
+                    label,
+                    style: TextStyle(color: fg, fontWeight: FontWeight.w600),
+                  ),
                 ],
               ),
       ),

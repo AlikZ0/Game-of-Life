@@ -11,10 +11,9 @@ class CreateCharacter {
     required String name,
     required CharacterClassType characterClass,
     required String avatarKey,
-  }) =>
-      _repo.createCharacter(
-        name: name.trim(),
-        characterClass: characterClass,
-        avatarKey: avatarKey,
-      );
+  }) => _repo.createCharacter(
+    name: name.trim(),
+    characterClass: characterClass,
+    avatarKey: avatarKey,
+  );
 }

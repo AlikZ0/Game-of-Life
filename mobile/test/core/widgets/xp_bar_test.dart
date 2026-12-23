@@ -3,8 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:life_quest/core/widgets/xp_bar.dart';
 
 Widget _host(Widget child) => MaterialApp(
-      home: Scaffold(body: Center(child: SizedBox(width: 200, child: child))),
-    );
+  home: Scaffold(
+    body: Center(child: SizedBox(width: 200, child: child)),
+  ),
+);
 
 void main() {
   testWidgets('renders its optional label', (tester) async {
@@ -20,8 +22,9 @@ void main() {
     expect(find.byType(Text), findsNothing);
   });
 
-  testWidgets('builds with an out-of-range value (clamped, no throw)',
-      (tester) async {
+  testWidgets('builds with an out-of-range value (clamped, no throw)', (
+    tester,
+  ) async {
     await tester.pumpWidget(_host(const XpBar(value: 1.8)));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

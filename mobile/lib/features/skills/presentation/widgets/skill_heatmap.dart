@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../domain/entities/skill.dart';
+import 'package:life_quest/l10n/app_localizations.dart';
 
 /// A GitHub-style contribution heatmap of daily skill XP over the last ~13
 /// weeks. Custom-painted with a simple weeks × 7 grid for a crisp, dependency
@@ -25,12 +26,16 @@ class SkillHeatmap extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Activity', style: Theme.of(context).textTheme.titleSmall),
+        Text(
+          AppLocalizations.of(context).activity,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
         AppSpacing.vMd,
         LayoutBuilder(
           builder: (context, constraints) {
-            final gap = 3.0;
-            final cell = ((constraints.maxWidth - (weeks - 1) * gap) / weeks).clamp(6.0, 18.0);
+            const gap = 3.0;
+            final cell = ((constraints.maxWidth - (weeks - 1) * gap) / weeks)
+                .clamp(6.0, 18.0);
             return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -39,7 +44,7 @@ class SkillHeatmap extends StatelessWidget {
                     children: [
                       for (var d = 0; d < 7; d++)
                         Padding(
-                          padding: EdgeInsets.only(bottom: gap),
+                          padding: const EdgeInsets.only(bottom: gap),
                           child: _Cell(
                             size: cell,
                             intensity: _intensity(byDay, start, w, d, maxXp),
@@ -48,7 +53,7 @@ class SkillHeatmap extends StatelessWidget {
                         ),
                     ],
                   ),
-                  if (w < weeks - 1) SizedBox(width: gap),
+                  if (w < weeks - 1) const SizedBox(width: gap),
                 ],
               ],
             );
@@ -58,22 +63,38 @@ class SkillHeatmap extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            Text('Less', style: Theme.of(context).textTheme.labelSmall),
+            Text(
+              AppLocalizations.of(context).less,
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
             AppSpacing.hSm,
             for (final i in [0.15, 0.4, 0.7, 1.0])
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: _Cell(size: 12, intensity: i, base: scheme.surfaceContainerHighest),
+                child: _Cell(
+                  size: 12,
+                  intensity: i,
+                  base: scheme.surfaceContainerHighest,
+                ),
               ),
             AppSpacing.hSm,
-            Text('More', style: Theme.of(context).textTheme.labelSmall),
+            Text(
+              AppLocalizations.of(context).more,
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
           ],
         ),
       ],
     );
   }
 
-  double _intensity(Map<String, int> byDay, DateTime start, int w, int d, int maxXp) {
+  double _intensity(
+    Map<String, int> byDay,
+    DateTime start,
+    int w,
+    int d,
+    int maxXp,
+  ) {
     final date = start.add(Duration(days: w * 7 + d));
     if (date.isAfter(DateTime.now())) return 0;
     final xp = byDay[_key(date)] ?? 0;
@@ -84,7 +105,11 @@ class SkillHeatmap extends StatelessWidget {
 }
 
 class _Cell extends StatelessWidget {
-  const _Cell({required this.size, required this.intensity, required this.base});
+  const _Cell({
+    required this.size,
+    required this.intensity,
+    required this.base,
+  });
   final double size;
   final double intensity;
   final Color base;
@@ -97,7 +122,11 @@ class _Cell extends StatelessWidget {
       decoration: BoxDecoration(
         color: intensity == 0
             ? base
-            : Color.lerp(AppColors.accent.withValues(alpha: 0.25), AppColors.accent, intensity),
+            : Color.lerp(
+                AppColors.accent.withValues(alpha: 0.25),
+                AppColors.accent,
+                intensity,
+              ),
         borderRadius: BorderRadius.circular(3),
       ),
     );

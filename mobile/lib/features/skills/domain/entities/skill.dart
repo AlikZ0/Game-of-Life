@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 /// Domain entity for a Skill. Mirrors Prisma `Skill`.
@@ -12,8 +10,21 @@ class Skill {
     required this.color,
     required this.level,
     required this.xp,
+    required this.xpForNextLevel,
     required this.totalXp,
   });
+
+  /// The skill catalog; every character has all of them.
+  static const keys = [
+    'programming',
+    'fitness',
+    'reading',
+    'english',
+    'business',
+    'finance',
+    'leadership',
+    'discipline',
+  ];
 
   final String id;
   final String key;
@@ -22,10 +33,10 @@ class Skill {
   final Color color;
   final int level;
   final int xp;
-  final int totalXp;
 
-  /// XP needed for the next skill level: `80 * level^1.4`.
-  int get xpForNextLevel => (80 * math.pow(level, 1.4)).round();
+  /// XP this level takes in total, from the API.
+  final int xpForNextLevel;
+  final int totalXp;
 
   double get progress {
     final needed = xpForNextLevel;

@@ -10,17 +10,42 @@ class EconomyRepositoryImpl implements EconomyRepository {
 
   @override
   Future<Result<List<InventoryItem>>> getInventory() => guardResult(() async {
-        final models = await _remote.inventory();
-        return models.map((m) => m.toEntity()).toList();
-      });
+    final models = await _remote.inventory();
+    return models.map((m) => m.toEntity()).toList();
+  });
 
   @override
   Future<Result<List<ShopReward>>> getShopRewards() => guardResult(() async {
-        final models = await _remote.shop();
-        return models.map((m) => m.toEntity()).toList();
-      });
+    final models = await _remote.shop();
+    return models.map((m) => m.toEntity()).toList();
+  });
 
   @override
   Future<Result<int>> redeemReward(String rewardId) =>
       guardResult(() => _remote.redeem(rewardId));
+
+  @override
+  Future<Result<void>> createReward({
+    required String title,
+    required int goldCost,
+    int? stock,
+  }) => guardResult(
+    () => _remote.createReward({
+      'title': title,
+      'goldCost': goldCost,
+      if (stock != null) 'stock': stock,
+    }),
+  );
+
+  @override
+  Future<Result<void>> deleteReward(String rewardId) =>
+      guardResult(() => _remote.deleteReward(rewardId));
+
+  @override
+  Future<Result<void>> equip(String itemId, {required bool equipped}) =>
+      guardResult(() => _remote.equip(itemId, equipped));
+
+  @override
+  Future<Result<void>> use(String itemId) =>
+      guardResult(() => _remote.use(itemId));
 }

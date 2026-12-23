@@ -8,21 +8,40 @@ class EconomyRemoteDataSource {
   final Dio _dio;
 
   Future<List<InventoryItemModel>> inventory() async {
-    final res = await _dio.get<Map<String, dynamic>>(ApiEndpoints.inventory);
-    final items = (res.data?['data'] ?? const []) as List<dynamic>;
-    return items.map((e) => InventoryItemModel.fromJson(e as Map<String, dynamic>)).toList();
+    final res = await _dio.get<List<dynamic>>(ApiEndpoints.inventory);
+    final items = res.data!;
+    return items
+        .map((e) => InventoryItemModel.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   Future<List<ShopRewardModel>> shop() async {
-    final res = await _dio.get<Map<String, dynamic>>(ApiEndpoints.shop);
-    final items = (res.data?['data'] ?? const []) as List<dynamic>;
-    return items.map((e) => ShopRewardModel.fromJson(e as Map<String, dynamic>)).toList();
+    final res = await _dio.get<List<dynamic>>(ApiEndpoints.shop);
+    final items = res.data!;
+    return items
+        .map((e) => ShopRewardModel.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
+
+  Future<void> createReward(Map<String, dynamic> body) =>
+      _dio.post<void>(ApiEndpoints.shop, data: body);
+
+  Future<void> deleteReward(String id) =>
+      _dio.delete<void>(ApiEndpoints.deleteReward(id));
 
   /// Redeems a shop reward and returns the character's new gold balance.
   Future<int> redeem(String rewardId) async {
-    final res = await _dio.post<Map<String, dynamic>>(ApiEndpoints.redeemReward(rewardId));
-    final data = (res.data?['data'] ?? res.data ?? const {}) as Map<String, dynamic>;
-    return (data['goldBalance'] as num?)?.toInt() ?? 0;
+    final res = await _dio.post<Map<String, dynamic>>(
+      ApiEndpoints.redeemReward(rewardId),
+    );
+    return (res.data!['goldBalance'] as num).toInt();
   }
+
+  Future<void> equip(String itemId, bool equipped) => _dio.post<void>(
+    ApiEndpoints.equipItem(itemId),
+    data: {'equipped': equipped},
+  );
+
+  Future<void> use(String itemId) =>
+      _dio.post<void>(ApiEndpoints.useItem(itemId));
 }

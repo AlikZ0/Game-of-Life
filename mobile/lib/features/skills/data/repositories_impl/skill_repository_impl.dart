@@ -9,9 +9,9 @@ class SkillRepositoryImpl implements SkillRepository {
 
   @override
   Future<Result<List<Skill>>> getSkills() => guardResult(() async {
-        final models = await _remote.list();
-        return models.map((m) => m.toEntity()).toList();
-      });
+    final models = await _remote.list();
+    return models.map((m) => m.toEntity()).toList();
+  });
 
   @override
   Future<Result<List<SkillHeatCell>>> getHeatmap({int days = 90}) =>

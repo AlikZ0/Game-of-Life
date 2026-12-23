@@ -10,4 +10,7 @@ class StreakRepositoryImpl implements StreakRepository {
   @override
   Future<Result<Streak>> getStreak() =>
       guardResult(() async => (await _remote.me()).toEntity());
+
+  @override
+  Future<Result<void>> buyFreeze() => guardResult(_remote.buyFreeze);
 }

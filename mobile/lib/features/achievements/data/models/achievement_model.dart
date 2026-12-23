@@ -6,7 +6,7 @@ part 'achievement_model.freezed.dart';
 part 'achievement_model.g.dart';
 
 @freezed
-class AchievementModel with _$AchievementModel {
+abstract class AchievementModel with _$AchievementModel {
   const AchievementModel._();
 
   const factory AchievementModel({
@@ -28,17 +28,17 @@ class AchievementModel with _$AchievementModel {
       _$AchievementModelFromJson(json);
 
   Achievement toEntity() => Achievement(
-        id: id,
-        name: name,
-        description: description,
-        rarity: rarity,
-        icon: icon,
-        category: category,
-        rewardXp: rewardXp,
-        rewardGold: rewardGold,
-        progress: progress,
-        unlocked: unlocked,
-        criteria: criteria,
-        isSecret: isSecret,
-      );
+    id: id,
+    name: name,
+    description: description,
+    rarity: rarity,
+    icon: icon,
+    category: category,
+    rewardXp: rewardXp,
+    rewardGold: rewardGold,
+    progress: progress,
+    unlocked: unlocked,
+    criteria: criteria,
+    isSecret: isSecret,
+  );
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,9 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../providers/auth_controller.dart';
 import '../widgets/social_auth_button.dart';
+import '../../../../core/config/env.dart';
+import '../../../../core/l10n/labels.dart';
+import '../../../../core/widgets/feedback.dart';
 
 /// Flagship sign-in screen: hero brand mark, email/password, Google + Apple,
 /// and a route to registration. Dark-first with a subtle aurora backdrop.
@@ -25,6 +29,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _obscure = true;
+
+  // A provider is offered only where this build can complete the sign-in.
+  static final bool _isIos =
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+  static final bool _googleAvailable =
+      Env.googleServerClientId.isNotEmpty &&
+      !kIsWeb &&
+      (_isIos || defaultTargetPlatform == TargetPlatform.android);
+  static final bool _appleAvailable = Env.appleSignIn && _isIos;
 
   @override
   void dispose() {
@@ -50,9 +63,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     // Surface auth errors as a snackbar.
     ref.listen<AuthState>(authControllerProvider, (prev, next) {
       if (next.error != null && prev?.error != next.error) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(next.error!.message)));
+        showMessage(context, l10n.errorText(next.error!));
       }
     });
 
@@ -73,7 +84,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   AppSpacing.gapXs,
                   Text(
                     l10n.questsWaitingSubtitle,
-                    style: text.bodyMedium?.copyWith(color: AppColors.textSecondaryDark),
+                    style: text.bodyMedium?.copyWith(
+                      color: AppColors.textSecondaryDark,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.xxxl),
                   Form(
@@ -103,19 +116,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             labelText: l10n.password,
                             prefixIcon: const Icon(Icons.lock_outline_rounded),
                             suffixIcon: IconButton(
-                              icon: Icon(_obscure
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined),
-                              onPressed: () => setState(() => _obscure = !_obscure),
+                              icon: Icon(
+                                _obscure
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                              onPressed: () =>
+                                  setState(() => _obscure = !_obscure),
                             ),
                           ),
-                          validator: (v) =>
-                              (v == null || v.length < 8) ? l10n.passwordTooShort : null,
+                          validator: (v) => (v == null || v.isEmpty)
+                              ? l10n.passwordRequired
+                              : null,
                         ),
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
-                            onPressed: () {},
+                            onPressed: () =>
+                                context.pushNamed(AppRoute.forgotPassword.name),
                             child: Text(l10n.forgotPassword),
                           ),
                         ),
@@ -129,27 +147,51 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     isLoading: state.isSubmitting,
                     onPressed: _submit,
                   ),
-                  const SizedBox(height: AppSpacing.xxxl),
-                  const _OrDivider(),
-                  const SizedBox(height: AppSpacing.xxl),
-                  SocialAuthButton(
-                    label: l10n.signInWithGoogle,
-                    icon: Icons.g_mobiledata_rounded,
-                    onPressed: ref.read(authControllerProvider.notifier).loginWithGoogle,
-                  ),
-                  AppSpacing.vMd,
-                  SocialAuthButton(
-                    label: l10n.signInWithApple,
-                    icon: Icons.apple_rounded,
-                    onPressed: ref.read(authControllerProvider.notifier).loginWithApple,
-                  ),
+                  if (Env.demoMode) ...[
+                    AppSpacing.vMd,
+                    OutlinedButton.icon(
+                      onPressed: state.isSubmitting
+                          ? null
+                          : () => ref
+                                .read(authControllerProvider.notifier)
+                                .loginWithEmail(
+                                  Env.demoEmail,
+                                  Env.demoPassword,
+                                ),
+                      icon: const Icon(Icons.play_circle_outline_rounded),
+                      label: Text(l10n.tryDemo),
+                    ),
+                  ],
+                  if (_googleAvailable || _appleAvailable) ...[
+                    const SizedBox(height: AppSpacing.xxxl),
+                    const _OrDivider(),
+                    const SizedBox(height: AppSpacing.xxl),
+                    if (_googleAvailable)
+                      SocialAuthButton(
+                        label: l10n.signInWithGoogle,
+                        icon: Icons.g_mobiledata_rounded,
+                        onPressed: ref
+                            .read(authControllerProvider.notifier)
+                            .loginWithGoogle,
+                      ),
+                    if (_googleAvailable && _appleAvailable) AppSpacing.vMd,
+                    if (_appleAvailable)
+                      SocialAuthButton(
+                        label: l10n.signInWithApple,
+                        icon: Icons.apple_rounded,
+                        onPressed: ref
+                            .read(authControllerProvider.notifier)
+                            .loginWithApple,
+                      ),
+                  ],
                   const SizedBox(height: AppSpacing.xxxl),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(l10n.newToLifeQuest, style: text.bodyMedium),
                       TextButton(
-                        onPressed: () => context.pushNamed(AppRoute.register.name),
+                        onPressed: () =>
+                            context.pushNamed(AppRoute.register.name),
                         child: Text(l10n.createHero),
                       ),
                     ],
@@ -193,11 +235,17 @@ class _BrandMark extends StatelessWidget {
               ),
             ],
           ),
-          child: const Icon(Icons.shield_moon_rounded, color: Colors.white, size: 30),
+          child: const Icon(
+            Icons.shield_moon_rounded,
+            color: Colors.white,
+            size: 30,
+          ),
         ),
         AppSpacing.hMd,
-        Text(AppLocalizations.of(context).appName,
-            style: Theme.of(context).textTheme.headlineMedium),
+        Text(
+          AppLocalizations.of(context).appName,
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
       ],
     );
   }
@@ -214,8 +262,10 @@ class _OrDivider extends StatelessWidget {
         Expanded(child: Divider(color: color)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          child: Text(AppLocalizations.of(context).orDivider,
-              style: Theme.of(context).textTheme.labelSmall),
+          child: Text(
+            AppLocalizations.of(context).orDivider,
+            style: Theme.of(context).textTheme.labelSmall,
+          ),
         ),
         Expanded(child: Divider(color: color)),
       ],
@@ -231,7 +281,9 @@ class _AuroraBackdrop extends StatelessWidget {
   Widget build(BuildContext context) {
     return Positioned.fill(
       child: DecoratedBox(
-        decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor),
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+        ),
         child: Stack(
           children: [
             Positioned(
@@ -251,11 +303,11 @@ class _AuroraBackdrop extends StatelessWidget {
   }
 
   Widget _glow(Color color, double size) => Container(
-        height: size,
-        width: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
-        ),
-      );
+    height: size,
+    width: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
+    ),
+  );
 }

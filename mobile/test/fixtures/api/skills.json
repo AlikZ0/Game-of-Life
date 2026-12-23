@@ -1,0 +1,103 @@
+{
+ "data": [
+  {
+   "id": "cmxzml4gh0002xsquqesbayo3",
+   "key": "programming",
+   "name": "Programming",
+   "icon": "code",
+   "color": "#7C5CFF",
+   "level": 4,
+   "xp": 673,
+   "xpToNext": 800,
+   "progress": 0.84125,
+   "totalXp": "1574"
+  },
+  {
+   "id": "cmxzml4gh0003xsqufdhq63i8",
+   "key": "fitness",
+   "name": "Fitness",
+   "icon": "dumbbell",
+   "color": "#FF6B6B",
+   "level": 3,
+   "xp": 427,
+   "xpToNext": 519,
+   "progress": 0.8227360308285164,
+   "totalXp": "809"
+  },
+  {
+   "id": "cmxzml4gh0004xsqumqwl1h8x",
+   "key": "reading",
+   "name": "Reading",
+   "icon": "book",
+   "color": "#4ECDC4",
+   "level": 3,
+   "xp": 247,
+   "xpToNext": 519,
+   "progress": 0.47591522157996147,
+   "totalXp": "629"
+  },
+  {
+   "id": "cmxzml4gh0005xsquo0ynsexu",
+   "key": "english",
+   "name": "English",
+   "icon": "language",
+   "color": "#FFD166",
+   "level": 3,
+   "xp": 112,
+   "xpToNext": 519,
+   "progress": 0.21579961464354527,
+   "totalXp": "494"
+  },
+  {
+   "id": "cmxzml4gh0009xsqudiu1phwz",
+   "key": "discipline",
+   "name": "Discipline",
+   "icon": "shield",
+   "color": "#8D99AE",
+   "level": 2,
+   "xp": 239,
+   "xpToNext": 282,
+   "progress": 0.8475177304964538,
+   "totalXp": "339"
+  },
+  {
+   "id": "cmxzml4gh0007xsqu8yxi695j",
+   "key": "finance",
+   "name": "Finance",
+   "icon": "coins",
+   "color": "#118AB2",
+   "level": 1,
+   "xp": 0,
+   "xpToNext": 100,
+   "progress": 0,
+   "totalXp": "0"
+  },
+  {
+   "id": "cmxzml4gh0008xsqu9wmcm19d",
+   "key": "leadership",
+   "name": "Leadership",
+   "icon": "crown",
+   "color": "#EF476F",
+   "level": 1,
+   "xp": 0,
+   "xpToNext": 100,
+   "progress": 0,
+   "totalXp": "0"
+  },
+  {
+   "id": "cmxzml4gh0006xsqu1cpuequb",
+   "key": "business",
+   "name": "Business",
+   "icon": "briefcase",
+   "color": "#06D6A0",
+   "level": 1,
+   "xp": 0,
+   "xpToNext": 100,
+   "progress": 0,
+   "totalXp": "0"
+  }
+ ],
+ "meta": {
+  "timestamp": "2026-12-23T04:21:24.879Z"
+ }
+}

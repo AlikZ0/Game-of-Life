@@ -23,7 +23,7 @@ ARG DEMO_MODE=false
 ARG DEMO_EMAIL=
 ARG DEMO_PASSWORD=
 # Everything comes from our own origin: no fonts or engine files from a CDN.
-RUN dart run build_runner build --delete-conflicting-outputs \
+RUN dart run build_runner build \
     && flutter build web --release --no-web-resources-cdn \
         --dart-define=API_BASE_URL=/api/v1 \
         --dart-define=DEMO_MODE="$DEMO_MODE" \

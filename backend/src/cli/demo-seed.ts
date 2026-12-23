@@ -474,7 +474,7 @@ async function addSocial(
       L('Доброе утро! Кто сегодня бегает?', 'Morning! Who runs today?'),
       95,
     ],
-    [nika, L('Я уже, 5 км 💪', 'Already did, 5 km 💪'), 88],
+    [nika, L('Я уже, 5 км', 'Already did, 5 km'), 88],
     [
       leo,
       L(
@@ -488,7 +488,7 @@ async function addSocial(
       L('Сегодня добиваю босса — проект в релиз', 'Finishing my boss today'),
       25,
     ],
-    [mira, L('Держим кулаки ⚔️', 'Fingers crossed ⚔️'), 12],
+    [mira, L('Держим кулаки!', 'Fingers crossed!'), 12],
   ];
   await db.guildMessage.createMany({
     data: chat.map(([author, body, minutes]) => ({

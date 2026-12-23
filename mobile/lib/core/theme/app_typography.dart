@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Typography scale for Life Quest.
 ///
-/// Display / headings use **Sora** (geometric, premium), body uses **Inter**
-/// (highly legible). Built on top of a base [TextTheme] so it inherits the
+/// Display / headings use **Manrope**, body uses **Inter**. Both are bundled and
+/// cover Latin and Cyrillic. Built on top of a base [TextTheme] so it inherits the
 /// correct on-surface color per theme.
 abstract final class AppTypography {
   const AppTypography._();
 
   static TextTheme textTheme(Color onSurface, Color onSurfaceMuted) {
-    final TextTheme display = GoogleFonts.soraTextTheme();
-    final TextTheme body = GoogleFonts.interTextTheme();
+    final TextTheme base = Typography.material2021().black;
+    final TextTheme display = base.apply(fontFamily: 'Manrope');
+    final TextTheme body = base.apply(fontFamily: 'Inter');
 
     return TextTheme(
       displayLarge: display.displayLarge?.copyWith(
@@ -90,7 +90,6 @@ abstract final class AppTypography {
   }
 
   /// Tabular numerals for stat readouts (XP, gold counters).
-  static TextStyle numeric(TextStyle base) => base.copyWith(
-        fontFeatures: const [FontFeature.tabularFigures()],
-      );
+  static TextStyle numeric(TextStyle base) =>
+      base.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 }

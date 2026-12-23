@@ -1,0 +1,46 @@
+{
+ "data": [
+  {
+   "id": "cmxzml4il00gqxsqubvo020q5",
+   "name": "Полумарафон",
+   "description": "21 километр весной",
+   "maxHp": 800,
+   "currentHp": 470,
+   "hpFraction": 0.5875,
+   "status": "ACTIVE",
+   "rewardXp": 800,
+   "rewardGold": 400,
+   "deadline": "2027-03-23T04:21:20.358Z",
+   "linkedQuests": 1
+  },
+  {
+   "id": "cmxzml4ii00goxsquxcaafjge",
+   "name": "Запустить свой проект",
+   "description": "Последний рывок до релиза",
+   "maxHp": 500,
+   "currentHp": 16,
+   "hpFraction": 0.032,
+   "status": "ACTIVE",
+   "rewardXp": 500,
+   "rewardGold": 250,
+   "deadline": "2026-12-28T04:21:20.358Z",
+   "linkedQuests": 1
+  },
+  {
+   "id": "cmxzml4in00gsxsqu8068ppun",
+   "name": "Сдать экзамен",
+   "description": "Повержен в прошлом месяце",
+   "maxHp": 300,
+   "currentHp": 0,
+   "hpFraction": 0,
+   "status": "DEFEATED",
+   "rewardXp": 300,
+   "rewardGold": 150,
+   "deadline": null,
+   "linkedQuests": 0
+  }
+ ],
+ "meta": {
+  "timestamp": "2026-12-23T04:21:24.871Z"
+ }
+}

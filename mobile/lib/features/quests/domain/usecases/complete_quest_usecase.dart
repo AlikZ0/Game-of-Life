@@ -6,5 +6,6 @@ class CompleteQuest {
   const CompleteQuest(this._repo);
   final QuestRepository _repo;
 
-  Future<Result<QuestReward>> call(String questId) => _repo.completeQuest(questId);
+  Future<Result<QuestReward>> call(String questId) =>
+      _repo.completeQuest(questId);
 }

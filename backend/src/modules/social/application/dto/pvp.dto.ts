@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEnum, IsString, Length } from 'class-validator';
 import { PvpMetric } from '@prisma/client';
+import { IsIn, IsString, Length } from 'class-validator';
+import { SCORED_METRICS } from '../../domain/metrics';
 
 export class CreatePvpChallengeDto {
   @ApiProperty({
@@ -11,7 +12,7 @@ export class CreatePvpChallengeDto {
   @Length(1, 64)
   opponentId!: string;
 
-  @ApiProperty({ enum: PvpMetric, example: PvpMetric.XP })
-  @IsEnum(PvpMetric)
+  @ApiProperty({ enum: SCORED_METRICS, example: PvpMetric.XP })
+  @IsIn(SCORED_METRICS)
   metric!: PvpMetric;
 }

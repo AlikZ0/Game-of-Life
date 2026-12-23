@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, Quest } from '@prisma/client';
 import { PrismaService } from '../../../infra/prisma/prisma.service';
+import { completedQuestIds } from '../domain/completed-quests';
 import { QuestFilter, QuestRepository } from '../domain/quest.repository';
 
 @Injectable()
@@ -22,11 +23,17 @@ export class PrismaQuestRepository implements QuestRepository {
     });
   }
 
+  countActive(characterId: string): Promise<number> {
+    return this.prisma.quest.count({
+      where: { characterId, status: 'ACTIVE' },
+    });
+  }
+
   create(data: Prisma.QuestUncheckedCreateInput): Promise<Quest> {
     return this.prisma.quest.create({ data });
   }
 
-  update(id: string, data: Prisma.QuestUpdateInput): Promise<Quest> {
+  update(id: string, data: Prisma.QuestUncheckedUpdateInput): Promise<Quest> {
     return this.prisma.quest.update({ where: { id }, data });
   }
 
@@ -35,5 +42,9 @@ export class PrismaQuestRepository implements QuestRepository {
       where: { id },
       data: { status: 'ARCHIVED', archivedAt: new Date() },
     });
+  }
+
+  completedIds(quests: Quest[], timezone: string): Promise<Set<string>> {
+    return completedQuestIds(this.prisma, quests, timezone);
   }
 }

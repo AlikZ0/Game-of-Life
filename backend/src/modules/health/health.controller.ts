@@ -1,10 +1,12 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public } from '../../common/decorators/public.decorator';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { RedisService } from '../../infra/redis/redis.service';
 
 @ApiTags('health')
+@SkipThrottle()
 @Controller()
 export class HealthController {
   constructor(
@@ -34,7 +36,7 @@ export class HealthController {
       this.redis.isHealthy(),
     ]);
     const ready = db && redis;
-    return {
+    const report = {
       status: ready ? 'ok' : 'degraded',
       dependencies: {
         db: db ? 'up' : 'down',
@@ -42,6 +44,9 @@ export class HealthController {
       },
       timestamp: new Date().toISOString(),
     };
+    // 503 takes the pod out of rotation until its dependencies are back.
+    if (!ready) throw new ServiceUnavailableException(report);
+    return report;
   }
 
   private async checkDb(): Promise<boolean> {

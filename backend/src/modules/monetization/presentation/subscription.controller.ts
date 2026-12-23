@@ -1,5 +1,15 @@
-import { Body, Controller, Get, Headers, Post, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Post,
+  RawBodyRequest,
+  Req,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { Public } from '../../../common/decorators/public.decorator';
@@ -27,6 +37,13 @@ export class SubscriptionController {
     return this.subscription.createCheckoutSession(userId, email);
   }
 
+  @Post('cancel')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Stop renewal; Premium lasts to the period end' })
+  async cancel(@CurrentUser('userId') userId: string) {
+    return this.subscription.cancel(userId);
+  }
+
   @Post('iap')
   @ApiOperation({
     summary: 'Redeem an Apple/Google in-app-purchase receipt for Premium',
@@ -38,20 +55,16 @@ export class SubscriptionController {
     return this.subscription.redeemReceipt(userId, dto.provider, dto.receipt);
   }
 
+  // Stripe calls from a few addresses in bursts; the signature is the gate.
   @Public()
+  @SkipThrottle()
   @Post('webhook')
-  @ApiOperation({
-    summary: 'Stripe billing webhook (public, signature-verified)',
-  })
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Stripe billing webhook (signature required)' })
   async webhook(
-    @Req() req: Request,
+    @Req() req: RawBodyRequest<Request>,
     @Headers('stripe-signature') signature?: string,
   ) {
-    // Prefer the raw body (needed for signature verification) when the platform
-    // exposes it; fall back to the parsed body otherwise.
-    const raw =
-      (req as Request & { rawBody?: Buffer }).rawBody ??
-      JSON.stringify(req.body ?? {});
-    return this.subscription.handleWebhook(raw, signature);
+    return this.subscription.handleWebhook(req.rawBody, signature);
   }
 }

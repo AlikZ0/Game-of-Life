@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Character, Prisma } from '@prisma/client';
+import { Character, ItemType, Prisma } from '@prisma/client';
 import { PrismaService } from '../../../infra/prisma/prisma.service';
 import {
   CharacterRepository,
@@ -24,6 +24,17 @@ export class PrismaCharacterRepository implements CharacterRepository {
 
   update(id: string, data: Prisma.CharacterUpdateInput): Promise<Character> {
     return this.prisma.character.update({ where: { id }, data });
+  }
+
+  async ownsItem(
+    characterId: string,
+    itemType: ItemType,
+    name: string,
+  ): Promise<boolean> {
+    const count = await this.prisma.inventoryItem.count({
+      where: { characterId, itemType, name },
+    });
+    return count > 0;
   }
 
   transaction<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {

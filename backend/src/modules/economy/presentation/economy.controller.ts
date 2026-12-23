@@ -3,71 +3,63 @@ import {
   Controller,
   Delete,
   Get,
-  NotFoundException,
   Param,
   Post,
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CurrentUser } from '../../../common/decorators/current-user.decorator';
+import {
+  CharacterRef,
+  CurrentCharacter,
+} from '../../../common/decorators/current-user.decorator';
 import { PaginationQueryDto } from '../../../common/dto/pagination.dto';
-import { PrismaService } from '../../../infra/prisma/prisma.service';
 import { EconomyService } from '../application/economy.service';
-import { CreateShopRewardDto } from '../application/dto/economy.dto';
+import {
+  CreateShopRewardDto,
+  EquipItemDto,
+} from '../application/dto/economy.dto';
 
 @ApiTags('economy')
 @ApiBearerAuth()
 @Controller()
 export class EconomyController {
-  constructor(
-    private readonly economy: EconomyService,
-    private readonly prisma: PrismaService,
-  ) {}
-
-  private async characterId(userId: string): Promise<string> {
-    const c = await this.prisma.character.findUnique({
-      where: { userId },
-      select: { id: true },
-    });
-    if (!c) throw new NotFoundException('Character not found');
-    return c.id;
-  }
+  constructor(private readonly economy: EconomyService) {}
 
   @Get('shop')
   @ApiOperation({ summary: 'List the user’s custom shop rewards' })
-  async listShop(@CurrentUser('userId') userId: string) {
-    return this.economy.listShop(await this.characterId(userId));
+  async listShop(@CurrentCharacter() me: CharacterRef) {
+    return this.economy.listShop(me.id);
   }
 
   @Post('shop')
   @ApiOperation({ summary: 'Create a real-life reward redeemable with gold' })
   async createReward(
-    @CurrentUser('userId') userId: string,
+    @CurrentCharacter() me: CharacterRef,
     @Body() dto: CreateShopRewardDto,
   ) {
-    return this.economy.createReward(await this.characterId(userId), dto);
+    return this.economy.createReward(me.id, dto);
   }
 
   @Delete('shop/:id')
   @ApiOperation({ summary: 'Deactivate a shop reward' })
   async deleteReward(
-    @CurrentUser('userId') userId: string,
+    @CurrentCharacter() me: CharacterRef,
     @Param('id') id: string,
   ) {
-    await this.economy.deleteReward(await this.characterId(userId), id);
+    await this.economy.deleteReward(me.id, id);
     return { success: true };
   }
 
   @Post('shop/:id/redeem')
   @ApiOperation({ summary: 'Spend gold to redeem a reward → inventory coupon' })
-  async redeem(@CurrentUser('userId') userId: string, @Param('id') id: string) {
-    return this.economy.redeem(await this.characterId(userId), id);
+  async redeem(@CurrentCharacter() me: CharacterRef, @Param('id') id: string) {
+    return this.economy.redeem(me.id, id);
   }
 
   @Get('inventory')
   @ApiOperation({ summary: 'List owned cosmetics, titles, coupons and items' })
-  async inventory(@CurrentUser('userId') userId: string) {
-    return this.economy.listInventory(await this.characterId(userId));
+  async inventory(@CurrentCharacter() me: CharacterRef) {
+    return this.economy.listInventory(me.id);
   }
 
   @Get('economy/ledger')
@@ -75,23 +67,25 @@ export class EconomyController {
     summary: 'Paginated gold transaction history (newest first)',
   })
   async ledger(
-    @CurrentUser('userId') userId: string,
+    @CurrentCharacter() me: CharacterRef,
     @Query() query: PaginationQueryDto,
   ) {
-    return this.economy.ledger(await this.characterId(userId), query);
+    return this.economy.ledger(me.id, query);
   }
 
   @Post('inventory/:id/equip')
   @ApiOperation({ summary: 'Equip / unequip a cosmetic item' })
   async equip(
-    @CurrentUser('userId') userId: string,
+    @CurrentCharacter() me: CharacterRef,
     @Param('id') id: string,
-    @Body('equipped') equipped: boolean,
+    @Body() dto: EquipItemDto,
   ) {
-    return this.economy.equip(
-      await this.characterId(userId),
-      id,
-      equipped ?? true,
-    );
+    return this.economy.equip(me.id, id, dto.equipped ?? true);
+  }
+
+  @Post('inventory/:id/use')
+  @ApiOperation({ summary: 'Use a coupon, energy potion or streak freeze' })
+  async use(@CurrentCharacter() me: CharacterRef, @Param('id') id: string) {
+    return this.economy.use(me.id, me.userId, id);
   }
 }

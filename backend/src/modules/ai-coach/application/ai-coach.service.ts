@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Difficulty, QuestCadence } from '@prisma/client';
+import { CharacterRef } from '../../../common/decorators/current-user.decorator';
 import { SubscriptionService } from '../../monetization/application/subscription.service';
 import { StatsService } from '../../stats/application/stats.service';
 import { LlmClient } from '../infrastructure/llm-client';
@@ -37,12 +38,12 @@ export class AiCoachService {
     private readonly llm: LlmClient,
   ) {}
 
-  async analyze(userId: string): Promise<CoachAnalysis> {
+  async analyze(me: CharacterRef): Promise<CoachAnalysis> {
     const [balance, dashboard, series, premium] = await Promise.all([
-      this.stats.lifeBalance(userId),
-      this.stats.dashboard(userId),
-      this.stats.xpSeries(userId, 14),
-      this.subscriptions.isPremium(userId),
+      this.stats.lifeBalance(me.id),
+      this.stats.dashboard(me.id, me.timezone),
+      this.stats.xpSeries(me.id, 14, me.timezone),
+      this.subscriptions.isPremium(me.userId),
     ]);
 
     const weak = balance.filter((b) => b.neglected).map((b) => b.name);
@@ -147,8 +148,7 @@ export class AiCoachService {
     series: { date: string; xp: number }[],
   ): number | null {
     if (series.length === 0) return null;
-    const avgDaily =
-      series.reduce((s, p) => s + p.xp, 0) / Math.max(series.length, 1);
+    const avgDaily = series.reduce((s, p) => s + p.xp, 0) / 14; // idle days count too
     // ~ how many levels the projected 30-day XP roughly buys (heuristic).
     const projectedXp = avgDaily * 30;
     const levelsGained = Math.floor(

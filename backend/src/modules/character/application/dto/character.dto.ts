@@ -1,6 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { CharacterClass } from '@prisma/client';
-import { IsEnum, IsOptional, IsString, Length, Matches } from 'class-validator';
+import {
+  IsEnum,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+  MaxLength,
+} from 'class-validator';
+import { IsTimezone } from '../../../../common/validation/is-timezone';
 
 export class CreateCharacterDto {
   @ApiProperty({ example: 'Aria the Bold', minLength: 2, maxLength: 24 })
@@ -17,6 +25,11 @@ export class CreateCharacterDto {
   @ApiProperty({ enum: CharacterClass, example: CharacterClass.MAGE })
   @IsEnum(CharacterClass)
   characterClass!: CharacterClass;
+
+  @ApiPropertyOptional({ example: 'Europe/Kyiv', default: 'UTC' })
+  @IsOptional()
+  @IsTimezone()
+  timezone?: string;
 }
 
 export class UpdateCharacterDto {
@@ -29,12 +42,20 @@ export class UpdateCharacterDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  @MaxLength(64)
+  @Matches(/^[a-z0-9_]+$/, { message: 'avatarKey must be a catalog key' })
   avatarKey?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ description: 'An owned title; empty string clears' })
   @IsOptional()
   @IsString()
+  @MaxLength(80)
   activeTitle?: string;
+
+  @ApiPropertyOptional({ example: 'Europe/Kyiv' })
+  @IsOptional()
+  @IsTimezone()
+  timezone?: string;
 }
 
 export class CharacterResponseDto {
@@ -55,4 +76,5 @@ export class CharacterResponseDto {
   @ApiProperty() energy!: number;
   @ApiProperty() maxEnergy!: number;
   @ApiPropertyOptional() activeTitle?: string | null;
+  @ApiProperty({ example: 'Europe/Kyiv' }) timezone!: string;
 }

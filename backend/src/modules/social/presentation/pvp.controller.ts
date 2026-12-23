@@ -1,59 +1,48 @@
-import {
-  Body,
-  Controller,
-  Get,
-  NotFoundException,
-  Param,
-  Post,
-} from '@nestjs/common';
+import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CurrentUser } from '../../../common/decorators/current-user.decorator';
-import { PrismaService } from '../../../infra/prisma/prisma.service';
-import { PvpService } from '../application/pvp.service';
+import {
+  CharacterRef,
+  CurrentCharacter,
+} from '../../../common/decorators/current-user.decorator';
 import { CreatePvpChallengeDto } from '../application/dto/pvp.dto';
+import { PvpService } from '../application/pvp.service';
 
 @ApiTags('pvp')
 @ApiBearerAuth()
 @Controller('pvp')
 export class PvpController {
-  constructor(
-    private readonly pvp: PvpService,
-    private readonly prisma: PrismaService,
-  ) {}
-
-  private async characterId(userId: string): Promise<string> {
-    const c = await this.prisma.character.findUnique({
-      where: { userId },
-      select: { id: true },
-    });
-    if (!c) throw new NotFoundException('Character not found');
-    return c.id;
-  }
+  constructor(private readonly pvp: PvpService) {}
 
   @Post()
   @ApiOperation({ summary: 'Challenge another character to a 7-day duel' })
-  async create(
-    @CurrentUser('userId') userId: string,
+  create(
+    @CurrentCharacter() me: CharacterRef,
     @Body() dto: CreatePvpChallengeDto,
   ) {
-    return this.pvp.create(await this.characterId(userId), dto);
+    return this.pvp.create(me.id, dto);
   }
 
   @Post(':id/accept')
   @ApiOperation({ summary: 'Accept a pending challenge (opponent only)' })
-  async accept(@CurrentUser('userId') userId: string, @Param('id') id: string) {
-    return this.pvp.accept(await this.characterId(userId), id);
+  accept(@CurrentCharacter() me: CharacterRef, @Param('id') id: string) {
+    return this.pvp.accept(me.id, id);
+  }
+
+  @Post(':id/decline')
+  @ApiOperation({ summary: 'Decline or withdraw a pending challenge' })
+  decline(@CurrentCharacter() me: CharacterRef, @Param('id') id: string) {
+    return this.pvp.decline(me.id, id);
   }
 
   @Get()
   @ApiOperation({ summary: 'List my challenges (as challenger or opponent)' })
-  async listMine(@CurrentUser('userId') userId: string) {
-    return this.pvp.listMine(await this.characterId(userId));
+  listMine(@CurrentCharacter() me: CharacterRef) {
+    return this.pvp.listMine(me.id);
   }
 
   @Get(':id/standings')
-  @ApiOperation({ summary: 'Challenge standings (winner shown when FINISHED)' })
-  async standings(@Param('id') id: string) {
-    return this.pvp.standings(id);
+  @ApiOperation({ summary: 'Duel standings (participants only)' })
+  standings(@CurrentCharacter() me: CharacterRef, @Param('id') id: string) {
+    return this.pvp.standings(me.id, id);
   }
 }

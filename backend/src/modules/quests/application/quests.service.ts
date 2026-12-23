@@ -1,43 +1,41 @@
-import { InjectQueue } from '@nestjs/bullmq';
 import {
+  BadRequestException,
   ConflictException,
-  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import {
+  Difficulty,
   LedgerReason,
   Prisma,
-  PvpMetric,
   Quest,
   QuestCadence,
 } from '@prisma/client';
-import { Queue } from 'bullmq';
-import { periodKeyFor } from '../../../common/utils/period';
+import { CharacterRef } from '../../../common/decorators/current-user.decorator';
+import { isUniqueViolation } from '../../../common/errors/prisma-errors';
+import { dayKey, periodKeyFor } from '../../../common/utils/period';
+import { lockCharacter } from '../../../infra/prisma/locks';
 import { PrismaService } from '../../../infra/prisma/prisma.service';
 import { BossesService } from '../../bosses/application/bosses.service';
 import { CharacterService } from '../../character/application/character.service';
-import {
-  GAMIFICATION_QUEUE,
-  GamificationJob,
-} from '../../gamification/gamification.constants';
+import { currentEnergy } from '../../gamification/domain/energy';
 import {
   computeReward,
   streakMultiplier,
 } from '../../gamification/domain/rewards';
-import { BattlePassService } from '../../monetization/application/battle-pass.service';
-import { RealtimeGateway } from '../../realtime/realtime.gateway';
-import { GuildsService } from '../../social/application/guilds.service';
-import { PvpService } from '../../social/application/pvp.service';
+import { ProgressionService } from '../../progression/application/progression.service';
 import { StreaksService } from '../../streaks/application/streaks.service';
 import { QUEST_REPOSITORY, QuestRepository } from '../domain/quest.repository';
+import { daysOfWeek, isDueOn } from '../domain/repeat-rule';
 import {
   CreateQuestDto,
   QuestCompletionResultDto,
   QuestResponseDto,
   UpdateQuestDto,
 } from './dto/quest.dto';
+
+const MAX_ACTIVE_QUESTS = 200;
 
 @Injectable()
 export class QuestsService {
@@ -47,252 +45,237 @@ export class QuestsService {
     private readonly characters: CharacterService,
     private readonly bosses: BossesService,
     private readonly streaks: StreaksService,
-    private readonly realtime: RealtimeGateway,
-    private readonly guilds: GuildsService,
-    private readonly pvp: PvpService,
-    private readonly battlePass: BattlePassService,
-    @InjectQueue(GAMIFICATION_QUEUE)
-    private readonly gamificationQueue: Queue<GamificationJob>,
+    private readonly progression: ProgressionService,
   ) {}
 
-  private async characterId(userId: string): Promise<string> {
-    const c = await this.prisma.character.findUnique({
-      where: { userId },
-      select: { id: true },
-    });
-    if (!c) throw new NotFoundException('Character not found');
-    return c.id;
-  }
-
-  async create(userId: string, dto: CreateQuestDto): Promise<QuestResponseDto> {
-    const characterId = await this.characterId(userId);
+  async create(
+    me: CharacterRef,
+    dto: CreateQuestDto,
+  ): Promise<QuestResponseDto> {
+    if (dto.bossId) await this.bosses.assertAttackable(me.id, dto.bossId);
+    if ((await this.quests.countActive(me.id)) >= MAX_ACTIVE_QUESTS) {
+      throw new BadRequestException('Too many active quests');
+    }
     const quest = await this.quests.create({
-      characterId,
+      characterId: me.id,
       title: dto.title,
       description: dto.description,
-      cadence: dto.cadence,
-      difficulty: dto.difficulty,
+      cadence: dto.cadence ?? QuestCadence.DAILY,
+      difficulty: dto.difficulty ?? Difficulty.MEDIUM,
       skillKey: dto.skillKey,
-      xpReward: dto.xpReward ?? 20,
-      goldReward: dto.goldReward ?? 10,
-      energyCost: dto.energyCost ?? 10,
       bossId: dto.bossId,
-      repeatRule: (dto.repeatRule as Prisma.InputJsonValue) ?? undefined,
+      repeatRule: this.ruleJson(dto.repeatRule),
     });
-    return this.toDto(quest, false);
+    return this.toDto(quest, false, me.timezone);
   }
 
   async list(
-    userId: string,
+    me: CharacterRef,
     cadence?: QuestCadence,
   ): Promise<QuestResponseDto[]> {
-    const characterId = await this.characterId(userId);
-    const quests = await this.quests.findMany({ characterId, cadence });
-    // Batch-resolve which quests are already completed this period.
-    const results = await Promise.all(
-      quests.map(async (q) => {
-        const done = await this.isCompletedThisPeriod(q);
-        return this.toDto(q, done);
-      }),
-    );
-    return results;
+    const quests = await this.quests.findMany({
+      characterId: me.id,
+      cadence,
+    });
+    const done = await this.quests.completedIds(quests, me.timezone);
+    return quests.map((q) => this.toDto(q, done.has(q.id), me.timezone));
   }
 
   async update(
-    userId: string,
+    me: CharacterRef,
     id: string,
     dto: UpdateQuestDto,
   ): Promise<QuestResponseDto> {
-    await this.assertOwnership(userId, id);
+    await this.ownQuest(me.id, id);
+    if (dto.bossId) await this.bosses.assertAttackable(me.id, dto.bossId);
     const quest = await this.quests.update(id, {
-      title: dto.title,
+      // null is meaningful only for the fields that can be cleared
+      title: dto.title ?? undefined,
       description: dto.description,
-      cadence: dto.cadence,
-      difficulty: dto.difficulty,
+      cadence: dto.cadence ?? undefined,
+      difficulty: dto.difficulty ?? undefined,
       skillKey: dto.skillKey,
-      xpReward: dto.xpReward,
-      goldReward: dto.goldReward,
-      energyCost: dto.energyCost,
-      repeatRule: (dto.repeatRule as Prisma.InputJsonValue) ?? undefined,
+      bossId: dto.bossId,
+      repeatRule: this.ruleJson(dto.repeatRule),
     });
-    return this.toDto(quest, await this.isCompletedThisPeriod(quest));
+    const done = await this.quests.completedIds([quest], me.timezone);
+    return this.toDto(quest, done.has(quest.id), me.timezone);
   }
 
-  async remove(userId: string, id: string): Promise<void> {
-    await this.assertOwnership(userId, id);
+  async remove(me: CharacterRef, id: string): Promise<void> {
+    await this.ownQuest(me.id, id);
     await this.quests.softDelete(id);
   }
 
   /**
    * Complete a quest for the current period. This is the game's core loop:
-   *   idempotency guard → compute rewards (difficulty × streak) → award to
-   *   character/skill/gold → damage a linked boss → advance the streak.
+   *   lock the character → advance the streak → compute rewards
+   *   (cadence × difficulty × streak × energy) → record the completion → award
+   *   XP / gold / skill XP → damage a linked boss → queue guild, PvP and
+   *   Battle Pass progress.
+   *
+   * All of it is one transaction: either everything is applied or nothing.
+   * Notifications go out after the commit.
    */
   async complete(
-    userId: string,
+    me: CharacterRef,
     id: string,
   ): Promise<QuestCompletionResultDto> {
-    const characterId = await this.characterId(userId);
-    const quest = await this.quests.findById(id);
-    if (!quest || quest.characterId !== characterId) {
+    const now = new Date();
+    const { result, eventId } = await this.prisma.$transaction((tx) =>
+      this.completeInTx(tx, me, id, now),
+    );
+    await this.progression.settle(eventId, {
+      characterId: me.id,
+      newLevel: result.newLevel,
+      levelsGained: result.levelsGained,
+      defeatedBossId: result.defeatedBossId,
+    });
+    const { defeatedBossId, ...response } = result;
+    return {
+      ...response,
+      bossDefeated:
+        response.bossDamage === undefined ? undefined : Boolean(defeatedBossId),
+    };
+  }
+
+  private async completeInTx(
+    tx: Prisma.TransactionClient,
+    me: CharacterRef,
+    id: string,
+    now: Date,
+  ) {
+    const character = await lockCharacter(tx, me.id);
+    const quest = await tx.quest.findUnique({ where: { id } });
+    if (!character || !quest || quest.characterId !== me.id) {
       throw new NotFoundException('Quest not found');
     }
     if (quest.status !== 'ACTIVE') {
       throw new ConflictException('Quest is not active');
     }
+    if (!isDueOn(quest, dayKey(now, character.timezone))) {
+      throw new ConflictException('Quest is not scheduled for today');
+    }
 
-    const periodKey = periodKeyFor(quest.cadence);
-
-    // Advance streak first so the multiplier reflects today's activity.
-    const streakState = await this.streaks.registerActivity(characterId);
-    const multiplier = streakMultiplier(streakState.current);
-
+    // Advance the streak first so the multiplier reflects today's activity.
+    const streak = await this.streaks.registerActivity(
+      me.id,
+      character.timezone,
+      tx,
+      now,
+    );
     const reward = computeReward({
-      baseXp: quest.xpReward,
-      baseGold: quest.goldReward,
-      baseEnergyCost: quest.energyCost,
-      baseDamage: quest.damage,
+      cadence: quest.cadence,
       difficulty: quest.difficulty,
-      streakMultiplier: multiplier,
+      streakMultiplier: streakMultiplier(streak.current),
+      availableEnergy: currentEnergy(character, now),
     });
 
-    // Idempotency: the unique (questId, periodKey) index rejects a double
-    // completion within the same period.
+    // The unique (questId, periodKey) index rejects a second completion within
+    // the same period; the exception rolls back everything above.
     try {
-      await this.prisma.questCompletion.create({
+      await tx.questCompletion.create({
         data: {
           questId: quest.id,
-          characterId,
-          periodKey,
+          characterId: me.id,
+          completedAt: now,
+          periodKey: periodKeyFor(quest.cadence, now, character.timezone),
           xpAwarded: reward.xp,
           goldAwarded: reward.gold,
         },
       });
     } catch (e) {
-      if (
-        e instanceof Prisma.PrismaClientKnownRequestError &&
-        e.code === 'P2002'
-      ) {
+      if (isUniqueViolation(e)) {
         throw new ConflictException('Quest already completed this period');
       }
       throw e;
     }
-
-    // One-off quests are archived after their single completion.
     if (quest.cadence === QuestCadence.ONE_OFF) {
-      await this.quests.update(quest.id, { status: 'COMPLETED' });
-    }
-
-    const award = await this.characters.awardRewards({
-      characterId,
-      xp: reward.xp,
-      gold: reward.gold + (streakState.bonusGold ?? 0),
-      energyCost: reward.energyCost,
-      skillKey: quest.skillKey,
-      reason: LedgerReason.QUEST_REWARD,
-      refId: quest.id,
-    });
-
-    let bossDamage: number | undefined;
-    let bossDefeated: boolean | undefined;
-    if (quest.bossId) {
-      const dmg = await this.bosses.applyDamage(
-        characterId,
-        quest.bossId,
-        reward.damage,
-      );
-      bossDamage = reward.damage;
-      bossDefeated = dmg.defeated;
-    }
-
-    // Push live celebration events to the player's device(s)…
-    if (award.levelsGained > 0) {
-      this.realtime.emitLevelUp(characterId, {
-        newLevel: award.character.level,
-        levelsGained: award.levelsGained,
+      await tx.quest.update({
+        where: { id: quest.id },
+        data: { status: 'COMPLETED' },
       });
     }
-    if (bossDefeated && quest.bossId) {
-      this.realtime.emitBossDefeated(characterId, { bossId: quest.bossId });
-    }
-    // …and evaluate achievements off the request path (best-effort).
-    await this.enqueueAchievementEvaluation(characterId);
-    // Credit the player's guild weekly leaderboard (no-op if not in a guild).
-    await this.guilds
-      .recordWeeklyXp(characterId, reward.xp)
-      .catch(() => undefined);
-    // Advance the seasonal Battle Pass (no-op when no season is active).
-    await this.battlePass.addXp(characterId, reward.xp).catch(() => undefined);
-    // Score any active PvP duels + guild missions this counts toward. XP is
-    // already credited to the guild by recordWeeklyXp above; here we feed the
-    // quests-completed signal to both subsystems.
-    await Promise.all([
-      this.pvp
-        .recordProgress(characterId, PvpMetric.XP, reward.xp)
-        .catch(() => undefined),
-      this.pvp
-        .recordProgress(characterId, PvpMetric.QUESTS_COMPLETED, 1)
-        .catch(() => undefined),
-      this.guilds
-        .recordActivity(characterId, PvpMetric.QUESTS_COMPLETED, 1)
-        .catch(() => undefined),
-    ]);
 
+    const awards = [
+      await this.characters.awardRewards(
+        {
+          characterId: me.id,
+          xp: reward.xp,
+          gold: reward.gold,
+          energyCost: reward.energyCost,
+          skillKey: quest.skillKey,
+          reason: LedgerReason.QUEST_REWARD,
+          refId: quest.id,
+        },
+        tx,
+      ),
+    ];
+    if (streak.bonusGold) {
+      awards.push(
+        await this.characters.awardRewards(
+          {
+            characterId: me.id,
+            xp: 0,
+            gold: streak.bonusGold,
+            reason: LedgerReason.STREAK_MILESTONE,
+            refId: `streak:${streak.milestoneReached}`,
+          },
+          tx,
+        ),
+      );
+    }
+
+    const hit = quest.bossId
+      ? await this.bosses.applyDamage(tx, me.id, quest.bossId, reward.damage)
+      : null;
+    if (hit?.award) awards.push(hit.award);
+
+    const eventId = await this.progression.record(tx, {
+      characterId: me.id,
+      xp: reward.xp,
+    });
+    const last = awards[awards.length - 1];
     return {
-      questId: quest.id,
-      xpAwarded: reward.xp,
-      goldAwarded: reward.gold + (streakState.bonusGold ?? 0),
-      levelsGained: award.levelsGained,
-      newLevel: award.character.level,
-      goldBalance: award.goldBalance,
-      bossDamage,
-      bossDefeated,
-      streak: streakState.current,
+      eventId,
+      result: {
+        questId: quest.id,
+        xpAwarded: reward.xp,
+        goldAwarded: reward.gold + (streak.bonusGold ?? 0),
+        levelsGained: awards.reduce((sum, a) => sum + a.levelsGained, 0),
+        newLevel: last.character.level,
+        goldBalance: last.goldBalance,
+        skillKey: quest.skillKey,
+        bossDamage: hit?.damage,
+        defeatedBossId: hit?.defeated ? (quest.bossId ?? undefined) : undefined,
+        streak: streak.current,
+        streakMilestone: streak.milestoneReached,
+        fatigued: reward.fatigued,
+      },
     };
   }
 
-  /**
-   * Enqueue asynchronous achievement evaluation for the character. Failures to
-   * enqueue (e.g. a transient Redis outage) must never fail the completion the
-   * player already earned, so they are swallowed and logged by the queue layer.
-   */
-  private async enqueueAchievementEvaluation(
-    characterId: string,
-  ): Promise<void> {
-    try {
-      await this.gamificationQueue.add(
-        'evaluate-achievements',
-        { type: 'evaluate-achievements', characterId },
-        { removeOnComplete: true, removeOnFail: 100, attempts: 3 },
-      );
-    } catch {
-      // best-effort: achievements are recomputed on next completion / on demand
-    }
-  }
-
-  private async assertOwnership(
-    userId: string,
-    questId: string,
-  ): Promise<void> {
-    const characterId = await this.characterId(userId);
+  private async ownQuest(characterId: string, questId: string): Promise<Quest> {
     const quest = await this.quests.findById(questId);
-    if (!quest) throw new NotFoundException('Quest not found');
-    if (quest.characterId !== characterId) throw new ForbiddenException();
+    if (!quest || quest.characterId !== characterId) {
+      throw new NotFoundException('Quest not found');
+    }
+    return quest;
   }
 
-  private async isCompletedThisPeriod(quest: Quest): Promise<boolean> {
-    const completion = await this.prisma.questCompletion.findUnique({
-      where: {
-        questId_periodKey: {
-          questId: quest.id,
-          periodKey: periodKeyFor(quest.cadence),
-        },
-      },
-    });
-    return Boolean(completion);
+  private ruleJson(rule: CreateQuestDto['repeatRule']) {
+    if (rule === undefined) return undefined;
+    if (rule === null) return Prisma.DbNull;
+    return { daysOfWeek: [...rule.daysOfWeek].sort() };
   }
 
-  private toDto(quest: Quest, completedThisPeriod: boolean): QuestResponseDto {
+  private toDto(
+    quest: Quest,
+    completedThisPeriod: boolean,
+    timezone: string,
+  ): QuestResponseDto {
+    const reward = computeReward(quest);
+    const days = daysOfWeek(quest.repeatRule);
     return {
       id: quest.id,
       title: quest.title,
@@ -300,12 +283,15 @@ export class QuestsService {
       cadence: quest.cadence,
       difficulty: quest.difficulty,
       status: quest.status,
-      xpReward: quest.xpReward,
-      goldReward: quest.goldReward,
+      xpReward: reward.xp,
+      goldReward: reward.gold,
       skillKey: quest.skillKey,
-      energyCost: quest.energyCost,
+      energyCost: reward.energyCost,
+      damage: reward.damage,
       bossId: quest.bossId,
+      repeatRule: days ? { daysOfWeek: days } : null,
       completedThisPeriod,
+      dueToday: isDueOn(quest, dayKey(new Date(), timezone)),
     };
   }
 }

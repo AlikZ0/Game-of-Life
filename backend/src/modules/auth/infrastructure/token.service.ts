@@ -6,7 +6,6 @@ import { createHash, randomBytes } from 'crypto';
 export interface AccessTokenPayload {
   sub: string; // userId
   email: string;
-  characterId?: string;
 }
 
 /**
@@ -24,7 +23,7 @@ export class TokenService {
   async signAccessToken(payload: AccessTokenPayload): Promise<string> {
     return this.jwt.signAsync(payload, {
       secret: this.config.get<string>('jwt.accessSecret'),
-      expiresIn: this.config.get<number>('jwt.accessTtl'),
+      expiresIn: this.accessTtl,
     });
   }
 

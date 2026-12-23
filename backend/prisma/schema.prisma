@@ -23,9 +23,9 @@ enum AuthProvider {
 
 enum CharacterClass {
   WARRIOR // discipline / fitness leaning
-  MAGE    // knowledge / study leaning
-  ROGUE   // finance / business leaning
-  RANGER  // balance / lifestyle leaning
+  MAGE // knowledge / study leaning
+  ROGUE // finance / business leaning
+  RANGER // balance / lifestyle leaning
   PALADIN // leadership / social leaning
 }
 
@@ -145,29 +145,66 @@ model User {
   createdAt     DateTime     @default(now()) @map("created_at")
   updatedAt     DateTime     @updatedAt @map("updated_at")
 
-  character           Character?
-  refreshTokens       RefreshToken[]
-  notificationTokens  NotificationToken[]
-  subscription        Subscription?
-  auditLogs           AuditLog[]
+  character          Character?
+  refreshTokens      RefreshToken[]
+  notificationTokens NotificationToken[]
+  subscription       Subscription?
+  auditLogs          AuditLog[]
+  identities         UserIdentity[]
+  passwordResets     PasswordResetCode[]
 
   @@unique([provider, providerId])
   @@map("users")
 }
 
+// One row per external sign-in linked to an account. A user may hold several
+// (Google + Apple + password); each external subject maps to exactly one user.
+model UserIdentity {
+  id         String       @id @default(cuid())
+  userId     String       @map("user_id")
+  provider   AuthProvider
+  providerId String       @map("provider_id")
+  createdAt  DateTime     @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerId])
+  @@index([userId])
+  @@map("user_identities")
+}
+
+// Short-lived one-time codes for the "forgot password" flow (hash only).
+model PasswordResetCode {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  codeHash  String    @map("code_hash")
+  attempts  Int       @default(0)
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("password_reset_codes")
+}
+
 model RefreshToken {
-  id         String    @id @default(cuid())
-  userId     String    @map("user_id")
-  tokenHash  String    @unique @map("token_hash")
-  userAgent  String?   @map("user_agent")
-  ip         String?
-  expiresAt  DateTime  @map("expires_at")
-  revokedAt  DateTime? @map("revoked_at")
-  createdAt  DateTime  @default(now()) @map("created_at")
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  userAgent String?   @map("user_agent")
+  ip        String?
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  rotatedAt DateTime? @map("rotated_at") // set only when exchanged for a new pair
+  familyId  String?   @map("family_id") // shared by every token of one sign-in
+  createdAt DateTime  @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([familyId])
   @@map("refresh_tokens")
 }
 
@@ -187,38 +224,46 @@ model NotificationToken {
 // ─────────────────────────────── Character ─────────────────────────────────
 
 model Character {
-  id           String         @id @default(cuid())
-  userId       String         @unique @map("user_id")
-  name         String
-  avatarKey    String         @default("default") @map("avatar_key")
+  id             String         @id @default(cuid())
+  userId         String         @unique @map("user_id")
+  name           String
+  avatarKey      String         @default("default") @map("avatar_key")
   characterClass CharacterClass @default(RANGER) @map("class")
 
-  level        Int      @default(1)
-  xp           Int      @default(0) // xp within the current level
-  totalXp      BigInt   @default(0) @map("total_xp")
-  gold         Int      @default(0)
-  hp           Int      @default(100)
-  maxHp        Int      @default(100) @map("max_hp")
-  energy       Int      @default(100)
-  maxEnergy    Int      @default(100) @map("max_energy")
-  activeTitle  String?  @map("active_title")
+  level             Int       @default(1)
+  xp                Int       @default(0) // xp within the current level
+  totalXp           BigInt    @default(0) @map("total_xp")
+  gold              Int       @default(0)
+  hp                Int       @default(100)
+  maxHp             Int       @default(100) @map("max_hp")
+  energy            Int       @default(100)
+  maxEnergy         Int       @default(100) @map("max_energy")
+  energyUpdatedAt   DateTime  @default(now()) @map("energy_updated_at") // regeneration anchor
+  activeTitle       String?   @map("active_title")
+  timezone          String    @default("UTC") // IANA name; drives days, weeks, streaks, reminders
+  timezoneChangedAt DateTime? @map("timezone_changed_at")
+  lastReminderDay   String?   @map("last_reminder_day")
 
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
-  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  skills          Skill[]
-  quests          Quest[]
-  questCompletions QuestCompletion[]
-  bosses          Boss[]
-  achievements    CharacterAchievement[]
-  inventory       InventoryItem[]
-  shopRewards     ShopReward[]
-  streak          Streak?
-  goldLedger      GoldLedgerEntry[]
-  guildMembership GuildMember?
-  battlePass      BattlePassProgress[]
+  user               User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skills             Skill[]
+  quests             Quest[]
+  questCompletions   QuestCompletion[]
+  bosses             Boss[]
+  achievements       CharacterAchievement[]
+  inventory          InventoryItem[]
+  shopRewards        ShopReward[]
+  streak             Streak?
+  goldLedger         GoldLedgerEntry[]
+  guildMembership    GuildMember?
+  battlePass         BattlePassProgress[]
+  guildMessages      GuildMessage[]
+  challengesSent     PvpChallenge[]         @relation("PvpChallenger")
+  challengesReceived PvpChallenge[]         @relation("PvpOpponent")
 
+  @@index([timezone])
   @@map("characters")
 }
 
@@ -237,7 +282,7 @@ model Skill {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  character Character   @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  character Character      @relation(fields: [characterId], references: [id], onDelete: Cascade)
   history   SkillXpEvent[]
 
   @@unique([characterId, key])
@@ -261,31 +306,32 @@ model SkillXpEvent {
 // ─────────────────────────────── Quests ────────────────────────────────────
 
 model Quest {
-  id           String       @id @default(cuid())
-  characterId  String       @map("character_id")
-  title        String
-  description  String?
-  cadence      QuestCadence @default(DAILY)
-  difficulty   Difficulty   @default(MEDIUM)
-  status       QuestStatus  @default(ACTIVE)
+  id          String       @id @default(cuid())
+  characterId String       @map("character_id")
+  title       String
+  description String?
+  cadence     QuestCadence @default(DAILY)
+  difficulty  Difficulty   @default(MEDIUM)
+  status      QuestStatus  @default(ACTIVE)
 
-  // rewards (base; scaled by difficulty at completion time)
-  xpReward     Int          @default(20) @map("xp_reward")
-  goldReward   Int          @default(10) @map("gold_reward")
-  skillKey     String?      @map("skill_key") // which skill gets XP
-  energyCost   Int          @default(10) @map("energy_cost")
+  // Legacy per-quest rewards. No longer read: the server derives every reward
+  // from cadence × difficulty (see gamification/domain/rewards.ts).
+  xpReward   Int     @default(20) @map("xp_reward")
+  goldReward Int     @default(10) @map("gold_reward")
+  skillKey   String? @map("skill_key") // which skill gets XP
+  energyCost Int     @default(10) @map("energy_cost")
 
   // repeat rules for recurring quests
-  repeatRule   Json?        @map("repeat_rule") // { daysOfWeek:[1,3,5], dayOfMonth:1, ... }
-  dueAt        DateTime?    @map("due_at")
+  repeatRule Json?     @map("repeat_rule") // { daysOfWeek:[1,3,5], dayOfMonth:1, ... }
+  dueAt      DateTime? @map("due_at")
 
   // linkage
-  bossId       String?      @map("boss_id")
-  damage       Int          @default(10) // damage dealt to boss on completion
+  bossId String? @map("boss_id")
+  damage Int     @default(10) // damage dealt to boss on completion
 
-  createdAt    DateTime     @default(now()) @map("created_at")
-  updatedAt    DateTime     @updatedAt @map("updated_at")
-  archivedAt   DateTime?    @map("archived_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  archivedAt DateTime? @map("archived_at")
 
   character   Character         @relation(fields: [characterId], references: [id], onDelete: Cascade)
   boss        Boss?             @relation(fields: [bossId], references: [id], onDelete: SetNull)
@@ -293,18 +339,19 @@ model Quest {
 
   @@index([characterId, status])
   @@index([characterId, cadence])
+  @@index([bossId])
   @@map("quests")
 }
 
 model QuestCompletion {
-  id           String           @id @default(cuid())
-  questId      String           @map("quest_id")
-  characterId  String           @map("character_id")
-  completedAt  DateTime         @default(now()) @map("completed_at")
-  periodKey    String           @map("period_key") // e.g. 2026-07-25 (daily) / 2026-W30 (weekly) / 2026-07 (monthly)
-  xpAwarded    Int              @map("xp_awarded")
-  goldAwarded  Int              @map("gold_awarded")
-  source       CompletionSource @default(MANUAL)
+  id          String           @id @default(cuid())
+  questId     String           @map("quest_id")
+  characterId String           @map("character_id")
+  completedAt DateTime         @default(now()) @map("completed_at")
+  periodKey   String           @map("period_key") // e.g. 2026-07-25 (daily) / 2026-W30 (weekly) / 2026-07 (monthly)
+  xpAwarded   Int              @map("xp_awarded")
+  goldAwarded Int              @map("gold_awarded")
+  source      CompletionSource @default(MANUAL)
 
   quest     Quest     @relation(fields: [questId], references: [id], onDelete: Cascade)
   character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
@@ -326,13 +373,13 @@ model Boss {
   currentHp   Int        @map("current_hp")
   status      BossStatus @default(ACTIVE)
 
-  rewardXp    Int        @default(500) @map("reward_xp")
-  rewardGold  Int        @default(250) @map("reward_gold")
-  rewardItemId String?   @map("reward_item_id")
+  rewardXp     Int     @default(500) @map("reward_xp")
+  rewardGold   Int     @default(250) @map("reward_gold")
+  rewardItemId String? @map("reward_item_id")
 
-  deadline    DateTime?
-  createdAt   DateTime   @default(now()) @map("created_at")
-  defeatedAt  DateTime?  @map("defeated_at")
+  deadline   DateTime?
+  createdAt  DateTime  @default(now()) @map("created_at")
+  defeatedAt DateTime? @map("defeated_at")
 
   character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
   quests    Quest[]
@@ -344,16 +391,16 @@ model Boss {
 // ─────────────────────────────── Achievements ──────────────────────────────
 
 model Achievement {
-  id          String   @id // stable slug, e.g. "first_blood"
+  id          String  @id // stable slug, e.g. "first_blood"
   name        String
   description String
   rarity      Rarity
   icon        String
   category    String // quests | skills | streaks | social | economy | meta
-  rewardXp    Int      @default(0) @map("reward_xp")
-  rewardGold  Int      @default(0) @map("reward_gold")
+  rewardXp    Int     @default(0) @map("reward_xp")
+  rewardGold  Int     @default(0) @map("reward_gold")
   criteria    Json // machine-readable unlock rule, evaluated by the achievement engine
-  isSecret    Boolean  @default(false) @map("is_secret")
+  isSecret    Boolean @default(false) @map("is_secret")
 
   unlocks CharacterAchievement[]
 
@@ -361,12 +408,12 @@ model Achievement {
 }
 
 model CharacterAchievement {
-  id            String   @id @default(cuid())
-  characterId   String   @map("character_id")
-  achievementId String   @map("achievement_id")
-  progress      Float    @default(0) // 0..1 for tiered/progressive achievements
+  id            String    @id @default(cuid())
+  characterId   String    @map("character_id")
+  achievementId String    @map("achievement_id")
+  progress      Float     @default(0) // 0..1 for tiered/progressive achievements
   unlockedAt    DateTime? @map("unlocked_at")
-  createdAt     DateTime @default(now()) @map("created_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
 
   character   Character   @relation(fields: [characterId], references: [id], onDelete: Cascade)
   achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
@@ -396,16 +443,16 @@ model InventoryItem {
 }
 
 model ShopReward {
-  id          String   @id @default(cuid())
-  characterId String   @map("character_id")
-  title       String // user-defined real-life reward, e.g. "1h gaming"
-  description String?
-  icon        String   @default("gift")
-  goldCost    Int      @map("gold_cost")
-  stock       Int?     // null = unlimited
-  timesRedeemed Int    @default(0) @map("times_redeemed")
-  isActive    Boolean  @default(true) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at")
+  id            String   @id @default(cuid())
+  characterId   String   @map("character_id")
+  title         String // user-defined real-life reward, e.g. "1h gaming"
+  description   String?
+  icon          String   @default("gift")
+  goldCost      Int      @map("gold_cost")
+  stock         Int? // null = unlimited
+  timesRedeemed Int      @default(0) @map("times_redeemed")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
 
   character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
 
@@ -431,13 +478,13 @@ model GoldLedgerEntry {
 // ─────────────────────────────── Streaks ───────────────────────────────────
 
 model Streak {
-  id            String    @id @default(cuid())
-  characterId   String    @unique @map("character_id")
-  current       Int       @default(0)
-  longest       Int       @default(0)
-  freezeCount   Int       @default(0) @map("freeze_count")
-  lastActiveDay String?   @map("last_active_day") // YYYY-MM-DD in user's tz
-  updatedAt     DateTime  @updatedAt @map("updated_at")
+  id            String   @id @default(cuid())
+  characterId   String   @unique @map("character_id")
+  current       Int      @default(0)
+  longest       Int      @default(0)
+  freezeCount   Int      @default(0) @map("freeze_count")
+  lastActiveDay String?  @map("last_active_day") // YYYY-MM-DD in user's tz
+  updatedAt     DateTime @updatedAt @map("updated_at")
 
   character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
 
@@ -455,6 +502,7 @@ model Guild {
   xp          BigInt   @default(0)
   level       Int      @default(1)
   isPublic    Boolean  @default(true) @map("is_public")
+  inviteCode  String?  @unique @map("invite_code")
   createdAt   DateTime @default(now()) @map("created_at")
 
   members  GuildMember[]
@@ -480,16 +528,16 @@ model GuildMember {
 }
 
 model GuildMission {
-  id          String    @id @default(cuid())
-  guildId     String    @map("guild_id")
-  title       String
-  targetValue Int       @map("target_value")
-  currentValue Int      @default(0) @map("current_value")
-  metric      PvpMetric @default(XP)
-  rewardGold  Int       @default(0) @map("reward_gold")
-  expiresAt   DateTime  @map("expires_at")
-  completedAt DateTime? @map("completed_at")
-  createdAt   DateTime  @default(now()) @map("created_at")
+  id           String    @id @default(cuid())
+  guildId      String    @map("guild_id")
+  title        String
+  targetValue  Int       @map("target_value")
+  currentValue Int       @default(0) @map("current_value")
+  metric       PvpMetric @default(XP)
+  rewardGold   Int       @default(0) @map("reward_gold")
+  expiresAt    DateTime  @map("expires_at")
+  completedAt  DateTime? @map("completed_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
 
   guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
 
@@ -504,40 +552,46 @@ model GuildMessage {
   body        String
   createdAt   DateTime @default(now()) @map("created_at")
 
-  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  guild     Guild     @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
 
   @@index([guildId, createdAt])
+  @@index([characterId])
   @@map("guild_messages")
 }
 
 // ─────────────────────────────── PvP ───────────────────────────────────────
 
 model PvpChallenge {
-  id           String    @id @default(cuid())
-  challengerId String    @map("challenger_id") // characterId
-  opponentId   String    @map("opponent_id")   // characterId
-  metric       PvpMetric
-  status       PvpStatus @default(PENDING)
-  startAt      DateTime  @map("start_at")
-  endAt        DateTime  @map("end_at")
-  challengerScore Int    @default(0) @map("challenger_score")
-  opponentScore   Int    @default(0) @map("opponent_score")
-  winnerId     String?   @map("winner_id")
-  createdAt    DateTime  @default(now()) @map("created_at")
+  id              String    @id @default(cuid())
+  challengerId    String    @map("challenger_id") // characterId
+  opponentId      String    @map("opponent_id") // characterId
+  metric          PvpMetric
+  status          PvpStatus @default(PENDING)
+  startAt         DateTime  @map("start_at")
+  endAt           DateTime  @map("end_at")
+  challengerScore Int       @default(0) @map("challenger_score")
+  opponentScore   Int       @default(0) @map("opponent_score")
+  winnerId        String?   @map("winner_id")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  challenger Character @relation("PvpChallenger", fields: [challengerId], references: [id], onDelete: Cascade)
+  opponent   Character @relation("PvpOpponent", fields: [opponentId], references: [id], onDelete: Cascade)
 
   @@index([challengerId, status])
   @@index([opponentId, status])
+  @@index([status, endAt])
   @@map("pvp_challenges")
 }
 
 // ─────────────────────────── Battle Pass & Billing ─────────────────────────
 
 model Season {
-  id        String   @id @default(cuid())
-  name      String
-  startAt   DateTime @map("start_at")
-  endAt     DateTime @map("end_at")
-  isActive  Boolean  @default(true) @map("is_active")
+  id       String   @id @default(cuid())
+  name     String
+  startAt  DateTime @map("start_at")
+  endAt    DateTime @map("end_at")
+  isActive Boolean  @default(true) @map("is_active")
 
   tiers    BattlePassTier[]
   progress BattlePassProgress[]
@@ -546,12 +600,12 @@ model Season {
 }
 
 model BattlePassTier {
-  id          String  @id @default(cuid())
-  seasonId    String  @map("season_id")
-  tier        Int
-  xpRequired  Int     @map("xp_required")
-  freeReward  Json?   @map("free_reward")    // { type, refKey, amount }
-  premiumReward Json? @map("premium_reward")
+  id            String @id @default(cuid())
+  seasonId      String @map("season_id")
+  tier          Int
+  xpRequired    Int    @map("xp_required")
+  freeReward    Json?  @map("free_reward") // { type, refKey, amount }
+  premiumReward Json?  @map("premium_reward")
 
   season Season @relation(fields: [seasonId], references: [id], onDelete: Cascade)
 
@@ -560,14 +614,15 @@ model BattlePassTier {
 }
 
 model BattlePassProgress {
-  id          String   @id @default(cuid())
-  characterId String   @map("character_id")
-  seasonId    String   @map("season_id")
-  xp          Int      @default(0)
-  tier        Int      @default(0)
-  isPremium   Boolean  @default(false) @map("is_premium")
-  claimedTiers Int[]   @default([]) @map("claimed_tiers")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  id                  String   @id @default(cuid())
+  characterId         String   @map("character_id")
+  seasonId            String   @map("season_id")
+  xp                  Int      @default(0)
+  tier                Int      @default(0)
+  isPremium           Boolean  @default(false) @map("is_premium")
+  claimedTiers        Int[]    @default([]) @map("claimed_tiers")
+  claimedPremiumTiers Int[]    @default([]) @map("claimed_premium_tiers")
+  updatedAt           DateTime @updatedAt @map("updated_at")
 
   character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
   season    Season    @relation(fields: [seasonId], references: [id], onDelete: Cascade)
@@ -577,19 +632,24 @@ model BattlePassProgress {
 }
 
 model Subscription {
-  id            String             @id @default(cuid())
-  userId        String             @unique @map("user_id")
-  tier          SubscriptionTier   @default(FREE)
-  status        SubscriptionStatus @default(ACTIVE)
-  provider      BillingProvider?
-  externalId    String?            @map("external_id") // stripe sub id / original transaction id
-  currentPeriodEnd DateTime?       @map("current_period_end")
-  cancelAtPeriodEnd Boolean        @default(false) @map("cancel_at_period_end")
-  createdAt     DateTime           @default(now()) @map("created_at")
-  updatedAt     DateTime           @updatedAt @map("updated_at")
+  id                String             @id @default(cuid())
+  userId            String             @unique @map("user_id")
+  tier              SubscriptionTier   @default(FREE)
+  status            SubscriptionStatus @default(ACTIVE)
+  provider          BillingProvider?
+  externalId        String?            @map("external_id") // stripe sub id / original transaction id
+  currentPeriodEnd  DateTime?          @map("current_period_end")
+  cancelAtPeriodEnd Boolean            @default(false) @map("cancel_at_period_end")
+  lastEventAt       DateTime?          @map("last_event_at") // newest provider event applied
+  receipt           String? // store receipt, kept to re-verify renewals
+  lastVerifiedAt    DateTime?          @map("last_verified_at")
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([provider, externalId])
+  @@index([currentPeriodEnd])
   @@map("subscriptions")
 }
 
@@ -622,4 +682,22 @@ model ProcessedWebhookEvent {
   processedAt DateTime @default(now()) @map("processed_at")
 
   @@map("processed_webhook_events")
+}
+
+// ─── Transactional outbox ───────────────────────────────────────────────────
+// Written in the same transaction as the gameplay change that caused it, then
+// processed exactly once (guild, PvP, Battle Pass). Unprocessed rows are retried.
+
+model OutboxEvent {
+  id            String    @id @default(cuid())
+  type          String
+  payload       Json
+  attempts      Int       @default(0)
+  lastError     String?   @map("last_error")
+  nextAttemptAt DateTime  @default(now()) @map("next_attempt_at")
+  processedAt   DateTime? @map("processed_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@index([processedAt, nextAttemptAt])
+  @@map("outbox_events")
 }

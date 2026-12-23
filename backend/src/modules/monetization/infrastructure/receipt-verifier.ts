@@ -38,6 +38,7 @@ interface AppleTransaction {
   original_transaction_id?: string;
   transaction_id?: string;
   expires_date_ms?: string;
+  cancellation_date_ms?: string;
 }
 interface AppleResponse {
   status: number;
@@ -78,12 +79,19 @@ export class AppleReceiptVerifier implements ReceiptVerifier {
     if (!latest?.expires_date_ms) {
       throw new UnauthorizedException('App Store receipt has no subscription');
     }
-    const expiresAt = new Date(Number(latest.expires_date_ms));
+    const externalId = latest.original_transaction_id ?? latest.transaction_id;
+    if (!externalId) {
+      throw new UnauthorizedException('App Store receipt has no transaction');
+    }
+    // A refunded purchase carries a cancellation date and stops counting.
+    const refunded = Boolean(latest.cancellation_date_ms);
+    const expiresAt = new Date(
+      Number(latest.cancellation_date_ms ?? latest.expires_date_ms),
+    );
     return {
       provider: this.provider,
-      externalId:
-        latest.original_transaction_id ?? latest.transaction_id ?? 'unknown',
-      isActive: expiresAt.getTime() > Date.now(),
+      externalId,
+      isActive: !refunded && expiresAt.getTime() > Date.now(),
       expiresAt,
     };
   }
@@ -116,6 +124,9 @@ export class AppleReceiptVerifier implements ReceiptVerifier {
     }, null);
   }
 }
+
+/** `paymentState` 0: the store hasn't received the money yet. */
+const PAYMENT_PENDING = 0;
 
 interface GooglePurchase {
   expiryTimeMillis?: string;
@@ -163,7 +174,7 @@ export class GoogleReceiptVerifier implements ReceiptVerifier {
     const res = await fetch(url, {
       headers: { authorization: `Bearer ${token}` },
     });
-    if (res.status === 401 || res.status === 404) {
+    if ([400, 404, 410].includes(res.status)) {
       this.logger.warn(`Google receipt rejected with status ${res.status}`);
       throw new UnauthorizedException('Invalid Google Play receipt');
     }
@@ -177,8 +188,12 @@ export class GoogleReceiptVerifier implements ReceiptVerifier {
       : null;
     return {
       provider: this.provider,
-      externalId: purchase.orderId ?? purchaseToken,
-      isActive: !!expiresAt && expiresAt.getTime() > Date.now(),
+      // Renewals append "..0", "..1" to the order id of the first purchase.
+      externalId: purchase.orderId?.replace(/\.\.\d+$/, '') ?? purchaseToken,
+      isActive:
+        !!expiresAt &&
+        expiresAt.getTime() > Date.now() &&
+        purchase.paymentState !== PAYMENT_PENDING,
       expiresAt,
     };
   }

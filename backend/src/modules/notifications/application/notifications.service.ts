@@ -32,9 +32,15 @@ export class NotificationsService {
     });
   }
 
+  async removeToken(userId: string, fcmToken: string): Promise<void> {
+    await this.prisma.notificationToken.deleteMany({
+      where: { userId, fcmToken },
+    });
+  }
+
   /**
    * Send a push to every device registered for a user. Resolves the user's
-   * tokens, dispatches through Firebase Admin (when configured), and prunes any
+   * tokens, dispatches through FCM (when configured), and prunes any
    * tokens FCM reports as permanently dead. A no-op fallback logs the payload
    * when Firebase isn't configured.
    */

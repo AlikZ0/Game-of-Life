@@ -21,11 +21,13 @@ describe('CharacterService.awardRewards', () => {
     maxHp: 100,
     energy: 60,
     maxEnergy: 100,
+    energyUpdatedAt: new Date(),
     activeTitle: null,
   };
 
   function build(character: Record<string, unknown> | null, skill?: unknown) {
     const tx = {
+      $queryRaw: jest.fn().mockResolvedValue([]), // row lock
       character: {
         findUnique: jest.fn().mockResolvedValue(character),
         update: jest

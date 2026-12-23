@@ -1,15 +1,17 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
-import { LockService } from '../../../infra/redis/lock.service';
+import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../../../infra/prisma/prisma.service';
-import { periodKeyFor } from '../../../common/utils/period';
+import { localParts } from '../../../common/utils/period';
+import { isDueOn } from '../../quests/domain/repeat-rule';
 import { NotificationsService } from './notifications.service';
 
+const REMINDER_HOUR = 18;
+const BATCH = 200;
+
 /**
- * Behaviour-based "smart" reminders. Rather than blasting every user, a daily
- * cron nudges only the people who have an incomplete daily quest today AND a
- * registered device — i.e. players at risk of breaking their routine who can
- * actually receive the push.
+ * Behaviour-based "smart" reminders: at 18:00 in the player's own time zone,
+ * whoever still has a daily quest open today and owns a registered device gets
+ * one push.
  */
 @Injectable()
 export class ReminderService {
@@ -18,50 +20,90 @@ export class ReminderService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
-    private readonly locks: LockService,
   ) {}
 
-  /** Every evening, remind users who still have an open daily quest. */
-  @Cron(CronExpression.EVERY_DAY_AT_6PM)
-  async sendDailyReminders(): Promise<void> {
-    // Only one replica sends the batch (lock held for the hour of the tick).
-    await this.locks.withLock('reminders:daily', 60 * 60 * 1000, async () => {
-      const userIds = await this.usersNeedingReminder();
-      if (userIds.length === 0) return;
-
-      this.logger.log(`Sending daily reminders to ${userIds.length} user(s)`);
-      await Promise.all(
-        userIds.map((userId) =>
-          this.notifications
-            .send(userId, {
-              title: 'Your quests are waiting ⚔️',
-              body: 'You still have a daily quest to finish — keep your streak alive!',
-              data: { type: 'daily_reminder' },
-            })
-            .catch(() => undefined),
-        ),
-      );
+  // Every quarter: some zones are offset by 30 or 45 minutes. Each player is
+  // claimed once a day, so repeated and parallel runs are harmless.
+  @Cron('0 */15 * * * *')
+  async sendDailyReminders(now: Date = new Date()): Promise<void> {
+    const zones = await this.prisma.character.findMany({
+      distinct: ['timezone'],
+      select: { timezone: true },
     });
+    let sent = 0;
+    for (const { timezone } of zones) {
+      const { day, hour } = localParts(now, timezone);
+      if (hour === REMINDER_HOUR) sent += await this.remindZone(timezone, day);
+    }
+    if (sent) this.logger.log(`Sent daily reminders to ${sent} user(s)`);
   }
 
-  /**
-   * The distinct user ids that (a) own at least one ACTIVE daily quest with no
-   * completion in today's period and (b) have a registered notification token.
-   */
-  async usersNeedingReminder(now: Date = new Date()): Promise<string[]> {
-    const periodKey = periodKeyFor('DAILY', now);
+  private async remindZone(timezone: string, day: string): Promise<number> {
+    let sent = 0;
+    let cursor: string | undefined;
+    for (;;) {
+      const page = await this.prisma.character.findMany({
+        where: {
+          timezone,
+          OR: [{ lastReminderDay: null }, { lastReminderDay: { not: day } }],
+          user: { isActive: true, notificationTokens: { some: {} } },
+          quests: {
+            some: {
+              status: 'ACTIVE',
+              cadence: 'DAILY',
+              completions: { none: { periodKey: day } },
+            },
+          },
+          ...(cursor ? { id: { gt: cursor } } : {}),
+        },
+        orderBy: { id: 'asc' },
+        take: BATCH,
+        select: {
+          id: true,
+          userId: true,
+          quests: {
+            where: {
+              status: 'ACTIVE',
+              cadence: 'DAILY',
+              completions: { none: { periodKey: day } },
+            },
+            select: { cadence: true, repeatRule: true },
+          },
+        },
+      });
+      for (const { id, userId, quests } of page) {
+        if (!quests.some((q) => isDueOn(q, day))) continue;
+        if (await this.remind(id, userId, day)) sent++;
+      }
+      if (page.length < BATCH) return sent;
+      cursor = page[page.length - 1].id;
+    }
+  }
 
-    const quests = await this.prisma.quest.findMany({
+  /** Claim today's reminder for the player, then send it. */
+  private async remind(
+    characterId: string,
+    userId: string,
+    day: string,
+  ): Promise<boolean> {
+    const { count } = await this.prisma.character.updateMany({
       where: {
-        status: 'ACTIVE',
-        cadence: 'DAILY',
-        completions: { none: { periodKey } },
-        character: { user: { notificationTokens: { some: {} } } },
+        id: characterId,
+        OR: [{ lastReminderDay: null }, { lastReminderDay: { not: day } }],
       },
-      select: { character: { select: { userId: true } } },
-      distinct: ['characterId'],
+      data: { lastReminderDay: day },
     });
-
-    return [...new Set(quests.map((q) => q.character.userId))];
+    if (count === 0) return false;
+    try {
+      await this.notifications.send(userId, {
+        title: 'Your quests are waiting ⚔️',
+        body: 'You still have a daily quest to finish — keep your streak alive!',
+        data: { type: 'daily_reminder' },
+      });
+      return true;
+    } catch (err) {
+      this.logger.warn(`Reminder for ${userId} failed: ${String(err)}`);
+      return false;
+    }
   }
 }

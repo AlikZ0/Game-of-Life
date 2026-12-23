@@ -1,6 +1,10 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CurrentUser } from '../../../common/decorators/current-user.decorator';
+import {
+  CharacterRef,
+  CurrentCharacter,
+} from '../../../common/decorators/current-user.decorator';
+import { DaysQueryDto } from '../../../common/dto/days-query.dto';
 import { StatsService } from '../application/stats.service';
 
 @ApiTags('stats')
@@ -11,22 +15,19 @@ export class StatsController {
 
   @Get('dashboard')
   @ApiOperation({ summary: 'Headline statistics dashboard' })
-  dashboard(@CurrentUser('userId') userId: string) {
-    return this.stats.dashboard(userId);
+  dashboard(@CurrentCharacter() me: CharacterRef) {
+    return this.stats.dashboard(me.id, me.timezone);
   }
 
   @Get('xp-series')
   @ApiOperation({ summary: 'Daily XP time-series for charts' })
-  xpSeries(
-    @CurrentUser('userId') userId: string,
-    @Query('days') days?: string,
-  ) {
-    return this.stats.xpSeries(userId, days ? Number(days) : undefined);
+  xpSeries(@CurrentCharacter() me: CharacterRef, @Query() query: DaysQueryDto) {
+    return this.stats.xpSeries(me.id, query.days, me.timezone);
   }
 
   @Get('life-balance')
   @ApiOperation({ summary: 'Per-skill XP share + neglected-area flags' })
-  lifeBalance(@CurrentUser('userId') userId: string) {
-    return this.stats.lifeBalance(userId);
+  lifeBalance(@CurrentCharacter() me: CharacterRef) {
+    return this.stats.lifeBalance(me.id);
   }
 }

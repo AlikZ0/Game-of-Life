@@ -1,9 +1,6 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { AppModule } from '../src/app.module';
-import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter';
-import { TransformInterceptor } from '../src/common/interceptors/transform.interceptor';
+import { TestApp } from './support/app';
 
 /**
  * End-to-end coverage of the core gameplay loop against a real Postgres + Redis:
@@ -28,22 +25,7 @@ describe('Game loop (e2e)', () => {
   const auth = () => ({ Authorization: `Bearer ${token}` });
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleRef.createNestApplication();
-    app.setGlobalPrefix('api/v1', { exclude: ['health'] });
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        transform: true,
-        transformOptions: { enableImplicitConversion: true },
-      }),
-    );
-    app.useGlobalFilters(new HttpExceptionFilter());
-    app.useGlobalInterceptors(new TransformInterceptor());
-    await app.init();
+    ({ app } = await TestApp.start());
     http = app.getHttpServer();
   });
 
@@ -144,7 +126,7 @@ describe('Game loop (e2e)', () => {
     const boss = await request(http)
       .post(`${api}/bosses`)
       .set(auth())
-      .send({ name: 'Ship v1', maxHp: 10, rewardXp: 500, rewardGold: 250 });
+      .send({ name: 'Ship v1', maxHp: 10 });
     expect(boss.status).toBe(201);
     bossId = boss.body.data.id;
 

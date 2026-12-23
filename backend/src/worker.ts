@@ -1,19 +1,19 @@
+import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { WorkerModule } from './workers/worker.module';
 
 /**
  * Standalone process entrypoint for background job processing (BullMQ).
- * Runs the same domain modules but without the HTTP server — deployed as a
- * separate Kubernetes Deployment so gamification/notification workloads scale
- * independently of the API tier.
+ * Deployed separately from the API, so the two scale independently. Its small
+ * HTTP server only answers probes (/health, /health/ready) and /metrics.
  */
 async function bootstrapWorker() {
-  const app = await NestFactory.createApplicationContext(WorkerModule, {
-    bufferLogs: true,
-  });
+  const app = await NestFactory.create(WorkerModule);
   app.enableShutdownHooks();
-  // eslint-disable-next-line no-console
-  console.log('🛠️  Life Quest worker started — processing queues');
+  const port = app.get(ConfigService).get<number>('app.workerPort', 9464);
+  await app.listen(port);
+  new Logger('Worker').log(`Processing queues; probes and metrics on :${port}`);
 }
 
-bootstrapWorker();
+void bootstrapWorker();

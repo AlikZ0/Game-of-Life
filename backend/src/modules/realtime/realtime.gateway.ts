@@ -3,7 +3,6 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import {
   ConnectedSocket,
-  MessageBody,
   OnGatewayConnection,
   OnGatewayDisconnect,
   SubscribeMessage,
@@ -20,7 +19,8 @@ import { AccessTokenPayload } from '../auth/infrastructure/token.service';
  * connected clients. Clients are authenticated on connection with their access
  * JWT and auto-joined to their character and guild rooms.
  */
-@WebSocketGateway({ cors: true, namespace: '/realtime' })
+// CORS comes from the socket adapter, which reads CORS_ORIGINS like the REST API.
+@WebSocketGateway({ namespace: '/realtime' })
 export class RealtimeGateway
   implements OnGatewayConnection, OnGatewayDisconnect
 {
@@ -46,24 +46,44 @@ export class RealtimeGateway
       if (!token) throw new Error('missing token');
 
       // Validates the same access token issued by the auth module.
-      const payload = await this.jwt.verifyAsync<AccessTokenPayload>(token, {
+      const payload = await this.jwt.verifyAsync<
+        AccessTokenPayload & { exp?: number }
+      >(token, {
+        algorithms: ['HS256'],
         secret: this.config.get<string>('jwt.accessSecret'),
       });
 
-      client.data.userId = payload.sub;
-      client.data.characterId = payload.characterId;
+      // The character and guild come from the database, not from the token: a
+      // token outlives character creation and guild changes.
+      const user = await this.prisma.user.findUnique({
+        where: { id: payload.sub },
+        select: {
+          isActive: true,
+          character: {
+            select: {
+              id: true,
+              guildMembership: { select: { guildId: true } },
+            },
+          },
+        },
+      });
+      if (!user?.isActive) throw new Error('user is not active');
 
-      if (payload.characterId) {
-        client.join(`character:${payload.characterId}`);
-        const membership = await this.prisma.guildMember.findUnique({
-          where: { characterId: payload.characterId },
-          select: { guildId: true },
-        });
-        if (membership) {
-          client.data.guildId = membership.guildId;
-          client.join(`guild:${membership.guildId}`);
-        }
+      client.data.userId = payload.sub;
+      await client.join(`user:${payload.sub}`);
+      if (user.character) {
+        client.data.characterId = user.character.id;
+        await client.join(`character:${user.character.id}`);
+        const guildId = user.character.guildMembership?.guildId;
+        if (guildId) await client.join(`guild:${guildId}`);
       }
+
+      // A socket lives as long as its token; clients reconnect with a new one.
+      const left = (payload.exp ?? 0) * 1000 - Date.now();
+      client.data.expiry = setTimeout(
+        () => client.disconnect(true),
+        Math.max(left, 0),
+      );
 
       this.logger.debug(`Socket connected: ${client.id} (user ${payload.sub})`);
     } catch (err) {
@@ -73,28 +93,33 @@ export class RealtimeGateway
   }
 
   handleDisconnect(client: Socket): void {
+    clearTimeout(client.data.expiry);
     this.logger.debug(`Socket disconnected: ${client.id}`);
   }
 
   // ── Inbound messages ─────────────────────────────────────
-  @SubscribeMessage('guild:message')
-  handleGuildMessage(
-    @ConnectedSocket() client: Socket,
-    @MessageBody() body: { text: string },
-  ) {
-    const guildId = client.data.guildId as string | undefined;
-    if (!guildId) return { ok: false, error: 'not in a guild' };
-    this.emitGuildMessage(guildId, {
-      characterId: client.data.characterId,
-      text: body?.text,
-      at: new Date().toISOString(),
-    });
-    return { ok: true };
-  }
-
+  // Chat messages are sent with POST /guilds/:id/messages, which checks,
+  // limits and stores them; sockets only deliver.
   @SubscribeMessage('presence:ping')
   handlePresencePing(@ConnectedSocket() client: Socket) {
     return { type: 'presence:pong', at: Date.now(), id: client.id };
+  }
+
+  // ── Rooms ────────────────────────────────────────────────
+  /** Move the character's open sockets, on every replica, into a guild room. */
+  joinGuildRoom(characterId: string, guildId: string): void {
+    this.server?.in(`character:${characterId}`).socketsJoin(`guild:${guildId}`);
+  }
+
+  leaveGuildRoom(characterId: string, guildId: string): void {
+    this.server
+      ?.in(`character:${characterId}`)
+      .socketsLeave(`guild:${guildId}`);
+  }
+
+  /** Drop the user's sockets, e.g. after a password reset. */
+  disconnectUser(userId: string): void {
+    this.server?.in(`user:${userId}`).disconnectSockets(true);
   }
 
   // ── Outbound emits (called by services) ──────────────────
@@ -108,9 +133,13 @@ export class RealtimeGateway
     this.server?.to(`character:${characterId}`).emit('boss-defeated', payload);
   }
 
+  /**
+   * Local on purpose: every replica hears about the unlock over Redis pub/sub
+   * and serves its own sockets, so each device gets it once.
+   */
   emitAchievementUnlocked(characterId: string, payload: unknown): void {
-    this.server
-      ?.to(`character:${characterId}`)
+    this.server?.local
+      .to(`character:${characterId}`)
       .emit('achievement-unlocked', payload);
   }
 
@@ -122,14 +151,11 @@ export class RealtimeGateway
     this.server?.to(`guild:${guildId}`).emit('leaderboard:update', payload);
   }
 
-  /** Pull the access token from socket auth, query string, or auth header. */
+  /** The access token from the socket auth payload or header, never the URL. */
   private extractToken(client: Socket): string | null {
-    const auth = client.handshake.auth?.token as string | undefined;
-    if (auth) return auth.replace(/^Bearer\s+/i, '');
-    const query = client.handshake.query?.token;
-    if (typeof query === 'string') return query;
-    const header = client.handshake.headers?.authorization;
-    if (header) return header.replace(/^Bearer\s+/i, '');
-    return null;
+    const auth = client.handshake.auth?.token as unknown;
+    const raw =
+      typeof auth === 'string' ? auth : client.handshake.headers?.authorization;
+    return raw?.replace(/^Bearer\s+/i, '') || null;
   }
 }

@@ -9,7 +9,10 @@ describe('EconomyService.ledger', () => {
         count: jest.fn().mockResolvedValue(total),
       },
     };
-    return { service: new EconomyService(prisma as never), prisma };
+    return {
+      service: new EconomyService(prisma as never, {} as never, {} as never),
+      prisma,
+    };
   }
 
   const query = (page: number, limit: number) =>

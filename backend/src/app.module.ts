@@ -1,4 +1,3 @@
-import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
@@ -9,7 +8,10 @@ import configuration from './config/configuration';
 import { validateEnv } from './config/env.validation';
 import { JwtAuthGuard } from './modules/auth/infrastructure/jwt-auth.guard';
 import { PrismaModule } from './infra/prisma/prisma.module';
+import { BullRootModule } from './infra/redis/bull.module';
 import { RedisModule } from './infra/redis/redis.module';
+import { RedisService } from './infra/redis/redis.service';
+import { RedisThrottlerStorage } from './infra/throttler/redis-throttler.storage';
 import { MetricsInterceptor } from './observability/metrics/metrics.interceptor';
 import { MetricsModule } from './observability/metrics/metrics.module';
 
@@ -49,24 +51,19 @@ import { StreaksModule } from './modules/streaks/streaks.module';
       }),
     }),
     ThrottlerModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => [
-        {
-          ttl: config.get<number>('throttle.ttl', 60) * 1000,
-          limit: config.get<number>('throttle.limit', 120),
-        },
-      ],
-    }),
-    ScheduleModule.forRoot(),
-    BullModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        connection: {
-          host: config.get<string>('redis.host', 'localhost'),
-          port: config.get<number>('redis.port', 6379),
-        },
+      inject: [ConfigService, RedisService],
+      useFactory: (config: ConfigService, redis: RedisService) => ({
+        throttlers: [
+          {
+            ttl: config.get<number>('throttle.ttl', 60) * 1000,
+            limit: config.get<number>('throttle.limit', 120),
+          },
+        ],
+        storage: new RedisThrottlerStorage(redis),
       }),
     }),
+    ScheduleModule.forRoot(),
+    BullRootModule,
     PrismaModule,
     RedisModule,
     MetricsModule,
@@ -89,10 +86,10 @@ import { StreaksModule } from './modules/streaks/streaks.module';
     HealthModule,
   ],
   providers: [
+    // Global rate limiting; first, so rejected tokens are limited as well
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
     // Global JWT authentication (routes opt out with @Public())
     { provide: APP_GUARD, useClass: JwtAuthGuard },
-    // Global rate limiting
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
     // Prometheus HTTP metrics for every request
     { provide: APP_INTERCEPTOR, useClass: MetricsInterceptor },
   ],

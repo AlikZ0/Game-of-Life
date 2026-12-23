@@ -1,41 +1,76 @@
-import { computeReward, streakMultiplier } from './rewards';
+import { Difficulty, QuestCadence } from '@prisma/client';
+import { currentEnergy, maxEnergyForLevel } from './energy';
+import { bossReward, computeReward, streakMultiplier } from './rewards';
 
 describe('rewards', () => {
-  const base = {
-    baseXp: 100,
-    baseGold: 50,
-    baseEnergyCost: 10,
-    baseDamage: 20,
+  const medium = {
+    cadence: QuestCadence.DAILY,
+    difficulty: Difficulty.MEDIUM,
   };
 
-  it('scales rewards up for harder difficulties', () => {
-    const medium = computeReward({ ...base, difficulty: 'MEDIUM' });
-    const epic = computeReward({ ...base, difficulty: 'EPIC' });
-    expect(epic.xp).toBeGreaterThan(medium.xp);
-    expect(epic.gold).toBeGreaterThan(medium.gold);
-    expect(epic.damage).toBeGreaterThan(medium.damage);
-  });
-
-  it('scales rewards down for trivial difficulty', () => {
-    const trivial = computeReward({ ...base, difficulty: 'TRIVIAL' });
-    expect(trivial.xp).toBe(50); // 100 * 0.5
-  });
-
-  it('applies a streak multiplier on top of difficulty', () => {
-    const plain = computeReward({ ...base, difficulty: 'MEDIUM' });
-    const streaked = computeReward({
-      ...base,
-      difficulty: 'MEDIUM',
-      streakMultiplier: 1.3,
+  it('returns the cadence base for MEDIUM difficulty', () => {
+    expect(computeReward(medium)).toEqual({
+      xp: 20,
+      gold: 10,
+      energyCost: 10,
+      damage: 10,
+      fatigued: false,
     });
-    expect(streaked.xp).toBe(Math.round(plain.xp * 1.3));
   });
 
-  it('returns a capped, monotonic streak multiplier', () => {
-    expect(streakMultiplier(0)).toBe(1);
-    expect(streakMultiplier(3)).toBeGreaterThan(streakMultiplier(0));
-    expect(streakMultiplier(7)).toBeGreaterThan(streakMultiplier(3));
-    expect(streakMultiplier(100)).toBe(1.5);
-    expect(streakMultiplier(10_000)).toBe(1.5); // capped
+  it('scales with difficulty, cadence and streak', () => {
+    const epic = computeReward({ ...medium, difficulty: Difficulty.EPIC });
+    expect(epic).toMatchObject({ xp: 50, gold: 23, energyCost: 20 });
+    const monthly = computeReward({
+      ...medium,
+      cadence: QuestCadence.MONTHLY,
+    });
+    expect(monthly).toMatchObject({ xp: 50, gold: 25 });
+    expect(computeReward({ ...medium, streakMultiplier: 1.5 }).xp).toBe(30);
+  });
+
+  it('shrinks rewards with the energy that is left', () => {
+    expect(computeReward({ ...medium, availableEnergy: 5 })).toEqual({
+      xp: 10,
+      gold: 5,
+      energyCost: 5,
+      damage: 5,
+      fatigued: true,
+    });
+    expect(computeReward({ ...medium, availableEnergy: 0 })).toEqual({
+      xp: 0,
+      gold: 0,
+      energyCost: 0,
+      damage: 0,
+      fatigued: true,
+    });
+  });
+
+  it('caps the boss payout', () => {
+    expect(bossReward(500)).toEqual({ xp: 500, gold: 250 });
+    expect(bossReward(5_000_000)).toEqual({ xp: 10_000, gold: 5_000 });
+  });
+
+  it('rewards longer streaks more, with a ceiling', () => {
+    expect([1, 3, 7, 14, 30, 100, 999].map(streakMultiplier)).toEqual([
+      1, 1.05, 1.1, 1.2, 1.3, 1.5, 1.5,
+    ]);
+  });
+});
+
+describe('energy', () => {
+  const at = new Date('2026-07-25T12:00:00Z');
+  const hoursLater = (h: number) => new Date(at.getTime() + h * 3600000);
+  const empty = { energy: 0, maxEnergy: 100, energyUpdatedAt: at };
+
+  it('refills an empty bar in 24 hours and never overflows', () => {
+    expect(currentEnergy(empty, at)).toBe(0);
+    expect(currentEnergy(empty, hoursLater(12))).toBe(50);
+    expect(currentEnergy(empty, hoursLater(24))).toBe(100);
+    expect(currentEnergy(empty, hoursLater(240))).toBe(100);
+  });
+
+  it('grows the cap every second level', () => {
+    expect([1, 2, 3, 10].map(maxEnergyForLevel)).toEqual([100, 100, 105, 120]);
   });
 });

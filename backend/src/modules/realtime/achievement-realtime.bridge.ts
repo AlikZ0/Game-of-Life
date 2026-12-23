@@ -29,19 +29,23 @@ export class AchievementRealtimeBridge
     private readonly gateway: RealtimeGateway,
   ) {}
 
-  async onModuleInit(): Promise<void> {
-    // A dedicated connection: a subscriber can't run normal commands.
-    this.subscriber = this.redis.duplicate();
+  onModuleInit(): void {
+    // A dedicated connection: a subscriber can't run normal commands. Unlike the
+    // shared client it waits for Redis, and resubscribes after a reconnect.
+    this.subscriber = this.redis.duplicate({
+      enableOfflineQueue: true,
+      maxRetriesPerRequest: null,
+    });
+    this.subscriber.on('error', (err) => this.logger.debug(err.message));
     this.subscriber.on('message', (channel, message) => {
       if (channel === ACHIEVEMENT_UNLOCKED_CHANNEL) this.onMessage(message);
     });
-    try {
-      await this.subscriber.subscribe(ACHIEVEMENT_UNLOCKED_CHANNEL);
-    } catch (err) {
-      this.logger.warn(
-        `Could not subscribe to ${ACHIEVEMENT_UNLOCKED_CHANNEL}: ${String(err)}`,
+    // Not awaited: the API starts even while Redis is down.
+    this.subscriber
+      .subscribe(ACHIEVEMENT_UNLOCKED_CHANNEL)
+      .catch((err) =>
+        this.logger.warn(`Achievement subscription failed: ${String(err)}`),
       );
-    }
   }
 
   /** Parse a published event and fan it out to the character's socket room. */
@@ -59,7 +63,7 @@ export class AchievementRealtimeBridge
     });
   }
 
-  async onModuleDestroy(): Promise<void> {
-    await this.subscriber?.quit().catch(() => undefined);
+  onModuleDestroy(): void {
+    this.subscriber?.disconnect();
   }
 }

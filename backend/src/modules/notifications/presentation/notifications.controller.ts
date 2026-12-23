@@ -1,8 +1,11 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Delete, HttpCode, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { NotificationsService } from '../application/notifications.service';
-import { RegisterTokenDto } from '../application/dto/notification.dto';
+import {
+  RegisterTokenDto,
+  RemoveTokenDto,
+} from '../application/dto/notification.dto';
 
 @ApiTags('notifications')
 @ApiBearerAuth()
@@ -19,5 +22,15 @@ export class NotificationsController {
     @Body() dto: RegisterTokenDto,
   ) {
     return this.notifications.registerToken(userId, dto.fcmToken, dto.platform);
+  }
+
+  @Delete('token')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Stop push notifications on a device' })
+  async removeToken(
+    @CurrentUser('userId') userId: string,
+    @Body() dto: RemoveTokenDto,
+  ): Promise<void> {
+    await this.notifications.removeToken(userId, dto.fcmToken);
   }
 }

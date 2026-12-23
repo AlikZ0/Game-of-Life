@@ -15,10 +15,14 @@ describe('BossesService.linkedQuests', () => {
         findMany: jest.fn().mockResolvedValue(opts.quests ?? []),
       },
       questCompletion: {
-        findUnique: jest.fn().mockImplementation(({ where }) => {
-          const key = where.questId_periodKey.questId;
-          return Promise.resolve(opts.completions?.[key] ?? null);
-        }),
+        findMany: jest.fn().mockImplementation(({ where }) =>
+          Promise.resolve(
+            Object.keys(opts.completions ?? {}).map((questId) => ({
+              questId,
+              periodKey: where.periodKey.in[0],
+            })),
+          ),
+        ),
       },
     };
     const characters = {} as never;
@@ -36,14 +40,12 @@ describe('BossesService.linkedQuests', () => {
           id: 'q1',
           title: 'Read a chapter',
           difficulty: 'MEDIUM',
-          damage: 20,
           cadence: 'DAILY',
         },
         {
           id: 'q2',
           title: 'Ship a feature',
           difficulty: 'HARD',
-          damage: 40,
           cadence: 'DAILY',
         },
       ],
@@ -61,14 +63,14 @@ describe('BossesService.linkedQuests', () => {
         id: 'q1',
         title: 'Read a chapter',
         difficulty: 'MEDIUM',
-        damage: 20,
+        damage: 10,
         completedThisPeriod: true,
       },
       {
         id: 'q2',
         title: 'Ship a feature',
         difficulty: 'HARD',
-        damage: 40,
+        damage: 16,
         completedThisPeriod: false,
       },
     ]);

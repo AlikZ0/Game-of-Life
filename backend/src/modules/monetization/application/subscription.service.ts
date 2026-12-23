@@ -1,16 +1,29 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import Stripe from 'stripe';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import {
   BillingProvider,
+  Prisma,
+  Subscription,
   SubscriptionStatus,
   SubscriptionTier,
 } from '@prisma/client';
+import Stripe from 'stripe';
+import { isUniqueViolation } from '../../../common/errors/prisma-errors';
 import { PrismaService } from '../../../infra/prisma/prisma.service';
+import { LockService } from '../../../infra/redis/lock.service';
 import {
   AppleReceiptVerifier,
   GoogleReceiptVerifier,
   ReceiptVerifier,
+  VerifiedReceipt,
 } from '../infrastructure/receipt-verifier';
 
 export interface CheckoutResult {
@@ -19,11 +32,24 @@ export interface CheckoutResult {
   message?: string;
 }
 
+interface SubscriptionChange {
+  provider?: BillingProvider;
+  tier?: SubscriptionTier;
+  status?: SubscriptionStatus;
+  externalId?: string;
+  currentPeriodEnd?: Date;
+  cancelAtPeriodEnd?: boolean;
+}
+
+const DAY_MS = 86400000;
+/** Renewals may arrive a little after the period ends. */
+export const RENEWAL_GRACE_MS = DAY_MS;
+const REVERIFY_BATCH = 200;
+
 /**
- * Manages Premium subscriptions via Stripe Checkout + webhooks. Stripe is fully
- * optional: without `STRIPE_SECRET_KEY` the service returns a clear
- * "not configured" response and skips signature verification, so the API runs
- * end-to-end in local/CI environments with no billing credentials.
+ * Manages Premium subscriptions: Stripe Checkout + webhooks on the web, store
+ * receipts on mobile. Every provider is optional; without its credentials the
+ * matching endpoint says so and the rest of the API works as usual.
  */
 @Injectable()
 export class SubscriptionService {
@@ -35,6 +61,7 @@ export class SubscriptionService {
     private readonly config: ConfigService,
     private readonly appleVerifier: AppleReceiptVerifier,
     private readonly googleVerifier: GoogleReceiptVerifier,
+    private readonly locks: LockService,
   ) {
     const key = this.config.get<string>('billing.stripeSecretKey');
     this.stripe = key
@@ -42,30 +69,117 @@ export class SubscriptionService {
       : null;
   }
 
+  // ── Status ──────────────────────────────────────────────
+
+  /** Current subscription for a user (FREE / ACTIVE if there is none). */
+  async getStatus(userId: string) {
+    const sub = await this.prisma.subscription.findUnique({
+      where: { userId },
+    });
+    const premium = this.grantsPremium(sub);
+    return {
+      tier: premium ? SubscriptionTier.PREMIUM : SubscriptionTier.FREE,
+      status:
+        sub?.tier === SubscriptionTier.PREMIUM &&
+        !premium &&
+        sub.status === SubscriptionStatus.ACTIVE
+          ? SubscriptionStatus.EXPIRED
+          : (sub?.status ?? SubscriptionStatus.ACTIVE),
+      provider: sub?.provider ?? null,
+      currentPeriodEnd: sub?.currentPeriodEnd ?? null,
+      cancelAtPeriodEnd: sub?.cancelAtPeriodEnd ?? false,
+    };
+  }
+
+  /** True while the user holds a paid, unexpired Premium subscription. */
+  async isPremium(userId: string): Promise<boolean> {
+    const sub = await this.prisma.subscription.findUnique({
+      where: { userId },
+    });
+    return this.grantsPremium(sub);
+  }
+
+  private grantsPremium(sub: Subscription | null, now = new Date()): boolean {
+    if (!sub || sub.tier !== SubscriptionTier.PREMIUM) return false;
+    if (
+      sub.status !== SubscriptionStatus.ACTIVE &&
+      sub.status !== SubscriptionStatus.TRIALING
+    ) {
+      return false;
+    }
+    // The end is unknown only between checkout and the first Stripe event.
+    return (
+      !sub.currentPeriodEnd ||
+      sub.currentPeriodEnd.getTime() + RENEWAL_GRACE_MS > now.getTime()
+    );
+  }
+
+  // ── Mobile receipts ─────────────────────────────────────
+
   /**
-   * Redeem a mobile in-app-purchase receipt: verify it server-side with the
-   * store, then upsert the user's subscription. An active receipt grants
-   * Premium; an expired one drops the tier back to FREE.
+   * Redeem a mobile in-app-purchase receipt: verify it with the store, then
+   * bind the purchase to this account. One purchase serves one account only.
    */
   async redeemReceipt(
     userId: string,
     provider: BillingProvider,
     receipt: string,
   ) {
-    const verifier = this.verifierFor(provider);
-    const verified = await verifier.verify(receipt);
-    await this.upsert(userId, {
-      provider: verified.provider,
+    const verified = await this.verifierFor(provider).verify(receipt);
+
+    const owner = await this.prisma.subscription.findUnique({
+      where: {
+        provider_externalId: { provider, externalId: verified.externalId },
+      },
+      select: { userId: true },
+    });
+    if (owner && owner.userId !== userId) {
+      throw new ConflictException('This purchase belongs to another account');
+    }
+
+    // An old receipt must not switch off a subscription bought elsewhere.
+    const current = await this.prisma.subscription.findUnique({
+      where: { userId },
+    });
+    const samePurchase =
+      current?.provider === provider &&
+      current.externalId === verified.externalId;
+    if (!verified.isActive && !samePurchase && this.grantsPremium(current)) {
+      return this.getStatus(userId);
+    }
+
+    const data = {
+      provider,
       externalId: verified.externalId,
+      receipt,
+      ...this.receiptState(verified),
+    };
+    try {
+      await this.prisma.subscription.upsert({
+        where: { userId },
+        update: data,
+        create: { userId, ...data },
+      });
+    } catch (e) {
+      if (isUniqueViolation(e)) {
+        throw new ConflictException('This purchase belongs to another account');
+      }
+      throw e;
+    }
+    return this.getStatus(userId);
+  }
+
+  private receiptState(verified: VerifiedReceipt) {
+    return {
       tier: verified.isActive
         ? SubscriptionTier.PREMIUM
         : SubscriptionTier.FREE,
       status: verified.isActive
         ? SubscriptionStatus.ACTIVE
         : SubscriptionStatus.EXPIRED,
-      currentPeriodEnd: verified.expiresAt ?? undefined,
-    });
-    return this.getStatus(userId);
+      currentPeriodEnd: verified.expiresAt,
+      lastVerifiedAt: new Date(),
+    };
   }
 
   private verifierFor(provider: BillingProvider): ReceiptVerifier {
@@ -79,31 +193,55 @@ export class SubscriptionService {
     }
   }
 
-  /** Current subscription for a user (defaults to FREE / ACTIVE if none). */
-  async getStatus(userId: string) {
-    const sub = await this.prisma.subscription.findUnique({
-      where: { userId },
+  /**
+   * Ask the stores again about mobile subscriptions: daily to notice refunds
+   * and cancellations, hourly around the end of the period to pick up renewals.
+   */
+  @Cron(CronExpression.EVERY_HOUR)
+  async reverifyReceipts(): Promise<void> {
+    await this.locks.withLock('billing:reverify', 55 * 60 * 1000, async () => {
+      const now = Date.now();
+      const due = await this.prisma.subscription.findMany({
+        where: {
+          provider: {
+            in: [BillingProvider.APPLE_IAP, BillingProvider.GOOGLE_PLAY],
+          },
+          tier: SubscriptionTier.PREMIUM,
+          receipt: { not: null },
+          OR: [
+            { lastVerifiedAt: null },
+            { lastVerifiedAt: { lt: new Date(now - DAY_MS) } },
+            {
+              currentPeriodEnd: { lt: new Date(now) },
+              lastVerifiedAt: { lt: new Date(now - DAY_MS / 24) },
+            },
+          ],
+        },
+        orderBy: { lastVerifiedAt: { sort: 'asc', nulls: 'first' } },
+        take: REVERIFY_BATCH,
+      });
+      for (const sub of due) {
+        try {
+          const verified = await this.verifierFor(sub.provider!).verify(
+            sub.receipt!,
+          );
+          await this.prisma.subscription.update({
+            where: { id: sub.id },
+            data: this.receiptState(verified),
+          });
+        } catch (err) {
+          // The stored period end still applies, so access can't outlive it.
+          this.logger.warn(`Re-verification of ${sub.id} failed: ${err}`);
+          await this.prisma.subscription.update({
+            where: { id: sub.id },
+            data: { lastVerifiedAt: new Date() },
+          });
+        }
+      }
     });
-    return {
-      tier: sub?.tier ?? SubscriptionTier.FREE,
-      status: sub?.status ?? SubscriptionStatus.ACTIVE,
-      currentPeriodEnd: sub?.currentPeriodEnd ?? null,
-      cancelAtPeriodEnd: sub?.cancelAtPeriodEnd ?? false,
-    };
   }
 
-  /** True when the user holds an active Premium subscription. */
-  async isPremium(userId: string): Promise<boolean> {
-    const sub = await this.prisma.subscription.findUnique({
-      where: { userId },
-    });
-    return (
-      !!sub &&
-      sub.tier === SubscriptionTier.PREMIUM &&
-      (sub.status === SubscriptionStatus.ACTIVE ||
-        sub.status === SubscriptionStatus.TRIALING)
-    );
-  }
+  // ── Stripe ──────────────────────────────────────────────
 
   /**
    * Create a Stripe Checkout Session for the Premium plan and return its URL.
@@ -113,6 +251,9 @@ export class SubscriptionService {
     userId: string,
     email: string,
   ): Promise<CheckoutResult> {
+    if (await this.isPremium(userId)) {
+      throw new ConflictException('Premium is already active');
+    }
     if (!this.stripe) {
       return {
         configured: false,
@@ -121,10 +262,7 @@ export class SubscriptionService {
     }
     const priceId = this.config.get<string>('billing.stripePremiumPriceId');
     if (!priceId) {
-      return {
-        configured: false,
-        message: 'Premium price is not configured',
-      };
+      return { configured: false, message: 'Premium price is not configured' };
     }
 
     const session = await this.stripe.checkout.sessions.create({
@@ -137,167 +275,243 @@ export class SubscriptionService {
       // customer.subscription.* / invoice.* events can be linked back to the
       // user directly instead of relying on event ordering.
       subscription_data: { metadata: { userId } },
-      success_url: 'lifequest://billing/success',
-      cancel_url: 'lifequest://billing/cancel',
+      success_url: this.config.getOrThrow<string>('billing.stripeSuccessUrl'),
+      cancel_url: this.config.getOrThrow<string>('billing.stripeCancelUrl'),
     });
-
     return { configured: true, url: session.url ?? undefined };
   }
 
   /**
-   * Handle a Stripe webhook. Verifies the signature when a webhook secret is
-   * configured, then upserts the user's subscription for the relevant events.
-   * Kept defensive so an unconfigured environment simply ignores the call.
+   * Stop renewing. Premium stays until the paid period ends. Store purchases
+   * can only be cancelled by the user in the store itself.
    */
-  async handleWebhook(rawBody: Buffer | string, signature?: string) {
-    if (!this.stripe) {
-      this.logger.warn(
-        'Received webhook but Stripe is not configured — ignoring',
+  async cancel(userId: string) {
+    const sub = await this.prisma.subscription.findUnique({
+      where: { userId },
+    });
+    if (!sub || !this.grantsPremium(sub)) {
+      throw new NotFoundException('No active subscription');
+    }
+    if (sub.provider !== BillingProvider.STRIPE || !sub.externalId) {
+      throw new BadRequestException(
+        'Manage this subscription in the App Store or Google Play',
       );
-      return { received: true, handled: false };
+    }
+    if (!this.stripe) {
+      throw new ServiceUnavailableException('Billing is not configured');
+    }
+    await this.stripe.subscriptions.update(sub.externalId, {
+      cancel_at_period_end: true,
+    });
+    await this.prisma.subscription.update({
+      where: { userId },
+      data: { cancelAtPeriodEnd: true },
+    });
+    return this.getStatus(userId);
+  }
+
+  /** End billing at once; used when the account is being deleted. */
+  async terminate(userId: string): Promise<void> {
+    const sub = await this.prisma.subscription.findUnique({
+      where: { userId },
+    });
+    if (
+      sub?.provider !== BillingProvider.STRIPE ||
+      !sub.externalId ||
+      sub.status === SubscriptionStatus.CANCELLED ||
+      sub.status === SubscriptionStatus.EXPIRED
+    ) {
+      return;
+    }
+    if (!this.stripe) {
+      throw new ServiceUnavailableException('Billing is not configured');
+    }
+    await this.stripe.subscriptions.cancel(sub.externalId);
+  }
+
+  /**
+   * Handle a Stripe webhook. Only events with a valid signature over the raw
+   * body are accepted; anything else gets a 400. The processed-event record and
+   * its effect are committed together, so a failure makes Stripe redeliver.
+   */
+  async handleWebhook(rawBody: Buffer | undefined, signature?: string) {
+    const secret = this.config.get<string>('billing.stripeWebhookSecret');
+    if (!this.stripe || !secret) {
+      throw new ServiceUnavailableException('Billing is not configured');
+    }
+    if (!rawBody || !signature) {
+      throw new BadRequestException('Missing signature');
     }
 
-    const secret = this.config.get<string>('billing.stripeWebhookSecret');
     let event: Stripe.Event;
     try {
-      if (secret && signature) {
-        event = this.stripe.webhooks.constructEvent(rawBody, signature, secret);
-      } else {
-        event = (
-          typeof rawBody === 'string'
-            ? JSON.parse(rawBody)
-            : JSON.parse(rawBody.toString())
-        ) as Stripe.Event;
-      }
+      event = this.stripe.webhooks.constructEvent(rawBody, signature, secret);
     } catch (err) {
-      this.logger.error(
-        `Webhook signature verification failed: ${String(err)}`,
-      );
-      return { received: true, handled: false };
+      this.logger.warn(`Webhook rejected: ${String(err)}`);
+      throw new BadRequestException('Invalid signature');
     }
 
-    // Idempotency: Stripe redelivers until it sees a 2xx, so short-circuit any
-    // event id we've already processed. Claiming the id up front (P2002 on a
-    // concurrent redelivery → treat as duplicate) keeps handling exactly-once.
-    try {
-      await this.prisma.processedWebhookEvent.create({
-        data: { id: event.id, provider: 'stripe', type: event.type },
+    return this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.processedWebhookEvent.createMany({
+        data: [{ id: event.id, provider: 'stripe', type: event.type }],
+        skipDuplicates: true,
       });
-    } catch {
-      this.logger.debug(`Duplicate Stripe event ignored: ${event.id}`);
-      return { received: true, handled: false, duplicate: true };
-    }
-
-    await this.dispatch(event);
-    return { received: true, handled: true };
+      if (claimed.count === 0) {
+        return { received: true, handled: false, duplicate: true };
+      }
+      await this.dispatch(tx, event);
+      return { received: true, handled: true };
+    });
   }
 
   /** Route a verified Stripe event to the right subscription mutation. */
-  private async dispatch(event: Stripe.Event): Promise<void> {
+  private async dispatch(
+    tx: Prisma.TransactionClient,
+    event: Stripe.Event,
+  ): Promise<void> {
+    const at = new Date(event.created * 1000);
     switch (event.type) {
       case 'checkout.session.completed': {
-        const session = event.data.object as Stripe.Checkout.Session;
-        const userId =
-          session.client_reference_id ?? session.metadata?.userId ?? null;
-        if (userId) {
-          await this.upsert(userId, {
-            tier: SubscriptionTier.PREMIUM,
-            status: SubscriptionStatus.ACTIVE,
-            externalId:
-              typeof session.subscription === 'string'
-                ? session.subscription
-                : undefined,
-          });
+        const session = event.data.object;
+        const userId = session.client_reference_id ?? session.metadata?.userId;
+        const externalId = this.idOf(session.subscription);
+        // Delayed payment methods complete checkout before the money arrives;
+        // the subscription events follow once it does.
+        if (!userId || !externalId || session.payment_status === 'unpaid') {
+          return;
         }
-        break;
+        return this.apply(tx, at, externalId, userId, {
+          tier: SubscriptionTier.PREMIUM,
+          status: SubscriptionStatus.ACTIVE,
+        });
       }
       case 'customer.subscription.created':
       case 'customer.subscription.updated': {
-        const sub = event.data.object as Stripe.Subscription;
+        const sub = event.data.object;
         const status = this.mapStatus(sub.status);
-        await this.applySubscription(sub, {
-          // An active/trialing subscription keeps the user on Premium; any other
-          // state (past_due, canceled, …) drops the tier back to FREE.
-          tier:
-            status === SubscriptionStatus.ACTIVE ||
-            status === SubscriptionStatus.TRIALING
-              ? SubscriptionTier.PREMIUM
-              : SubscriptionTier.FREE,
+        const paid =
+          status === SubscriptionStatus.ACTIVE ||
+          status === SubscriptionStatus.TRIALING;
+        return this.apply(tx, at, sub.id, sub.metadata?.userId, {
+          tier: paid ? SubscriptionTier.PREMIUM : SubscriptionTier.FREE,
           status,
           currentPeriodEnd: new Date(sub.current_period_end * 1000),
           cancelAtPeriodEnd: sub.cancel_at_period_end,
         });
-        break;
       }
       case 'customer.subscription.deleted': {
-        const sub = event.data.object as Stripe.Subscription;
-        await this.applySubscription(sub, {
+        const sub = event.data.object;
+        return this.apply(tx, at, sub.id, sub.metadata?.userId, {
           tier: SubscriptionTier.FREE,
           status: SubscriptionStatus.CANCELLED,
           cancelAtPeriodEnd: false,
         });
-        break;
       }
       case 'invoice.payment_succeeded': {
-        // Recurring renewal: confirm Premium/ACTIVE and roll the period forward.
-        const invoice = event.data.object as Stripe.Invoice;
-        const externalId = this.subscriptionIdOf(invoice);
-        if (externalId) {
-          const periodEnd = invoice.lines?.data?.[0]?.period?.end;
-          await this.upsertByExternalId(externalId, {
+        // Recurring renewal: confirm Premium and roll the period forward.
+        const invoice = event.data.object;
+        const externalId = this.idOf(invoice.subscription);
+        if (!externalId) return;
+        const periodEnd = Math.max(
+          0,
+          ...(invoice.lines?.data ?? []).map((l) => l.period?.end ?? 0),
+        );
+        return this.apply(
+          tx,
+          at,
+          externalId,
+          invoice.subscription_details?.metadata?.userId,
+          {
             tier: SubscriptionTier.PREMIUM,
             status: SubscriptionStatus.ACTIVE,
             currentPeriodEnd: periodEnd
               ? new Date(periodEnd * 1000)
               : undefined,
-          });
-        }
-        break;
+          },
+        );
       }
       case 'invoice.payment_failed': {
-        // A failed charge flags the subscription past-due; Stripe keeps retrying
-        // and will send subscription.deleted if it ultimately gives up.
-        const invoice = event.data.object as Stripe.Invoice;
-        const externalId = this.subscriptionIdOf(invoice);
-        if (externalId) {
-          await this.upsertByExternalId(externalId, {
-            status: SubscriptionStatus.PAST_DUE,
-          });
-        }
-        break;
+        // Stripe keeps retrying and sends subscription.deleted if it gives up.
+        const externalId = this.idOf(event.data.object.subscription);
+        if (!externalId) return;
+        return this.apply(tx, at, externalId, undefined, {
+          status: SubscriptionStatus.PAST_DUE,
+        });
       }
       default:
         this.logger.debug(`Unhandled Stripe event: ${event.type}`);
     }
   }
 
-  /** The subscription id carried by an invoice, when present. */
-  private subscriptionIdOf(invoice: Stripe.Invoice): string | null {
-    return typeof invoice.subscription === 'string'
-      ? invoice.subscription
-      : (invoice.subscription?.id ?? null);
-  }
-
   /**
-   * Persist a subscription-object change, preferring the userId stamped in the
-   * Stripe subscription metadata (robust against event ordering) and falling
-   * back to matching on the stored externalId.
+   * Write a change that Stripe reported about subscription `externalId`. The
+   * user comes from the metadata stamped at checkout, else from the stored id.
+   * Events older than what is already applied are skipped, and an event about a
+   * replaced subscription can't switch off the current one.
    */
-  private async applySubscription(
-    sub: Stripe.Subscription,
-    data: {
-      tier?: SubscriptionTier;
-      status?: SubscriptionStatus;
-      currentPeriodEnd?: Date;
-      cancelAtPeriodEnd?: boolean;
-    },
+  private async apply(
+    tx: Prisma.TransactionClient,
+    at: Date,
+    externalId: string,
+    userId: string | null | undefined,
+    change: SubscriptionChange,
   ): Promise<void> {
-    const userId = sub.metadata?.userId;
-    if (userId) {
-      await this.upsert(userId, { ...data, externalId: sub.id });
+    const existing =
+      (await tx.subscription.findUnique({
+        where: {
+          provider_externalId: { provider: BillingProvider.STRIPE, externalId },
+        },
+      })) ??
+      (userId ? await tx.subscription.findUnique({ where: { userId } }) : null);
+    const grants = change.tier === SubscriptionTier.PREMIUM;
+
+    if (!existing) {
+      const known =
+        userId && (await tx.user.count({ where: { id: userId } })) > 0;
+      if (!known) {
+        this.logger.warn(`No account for Stripe subscription ${externalId}`);
+        return;
+      }
+      await tx.subscription.create({
+        data: {
+          userId,
+          ...change,
+          provider: BillingProvider.STRIPE,
+          externalId,
+          lastEventAt: at,
+        },
+      });
       return;
     }
-    await this.upsertByExternalId(sub.id, data);
+
+    const same =
+      existing.provider === BillingProvider.STRIPE &&
+      existing.externalId === externalId;
+    if (same && existing.lastEventAt && existing.lastEventAt > at) return;
+    if (!same && !grants && this.grantsPremium(existing)) return;
+
+    await tx.subscription.update({
+      where: { id: existing.id },
+      data: {
+        ...change,
+        // Moving to another subscription drops what belonged to the old one.
+        ...(same
+          ? {}
+          : {
+              currentPeriodEnd: change.currentPeriodEnd ?? null,
+              cancelAtPeriodEnd: change.cancelAtPeriodEnd ?? false,
+              receipt: null,
+              lastVerifiedAt: null,
+            }),
+        provider: BillingProvider.STRIPE,
+        externalId,
+        lastEventAt: at,
+      },
+    });
+  }
+
+  private idOf(ref: string | { id: string } | null | undefined): string | null {
+    return typeof ref === 'string' ? ref : (ref?.id ?? null);
   }
 
   private mapStatus(status: Stripe.Subscription.Status): SubscriptionStatus {
@@ -314,54 +528,5 @@ export class SubscriptionService {
       default:
         return SubscriptionStatus.EXPIRED;
     }
-  }
-
-  private upsert(
-    userId: string,
-    data: {
-      tier?: SubscriptionTier;
-      status?: SubscriptionStatus;
-      externalId?: string;
-      currentPeriodEnd?: Date;
-      cancelAtPeriodEnd?: boolean;
-      provider?: BillingProvider;
-    },
-  ) {
-    const { provider = BillingProvider.STRIPE, ...rest } = data;
-    return this.prisma.subscription.upsert({
-      where: { userId },
-      update: { ...rest, provider },
-      create: {
-        userId,
-        provider,
-        tier: rest.tier ?? SubscriptionTier.PREMIUM,
-        status: rest.status ?? SubscriptionStatus.ACTIVE,
-        externalId: rest.externalId,
-        currentPeriodEnd: rest.currentPeriodEnd,
-        cancelAtPeriodEnd: rest.cancelAtPeriodEnd ?? false,
-      },
-    });
-  }
-
-  private async upsertByExternalId(
-    externalId: string,
-    data: {
-      tier?: SubscriptionTier;
-      status?: SubscriptionStatus;
-      currentPeriodEnd?: Date;
-      cancelAtPeriodEnd?: boolean;
-    },
-  ) {
-    const existing = await this.prisma.subscription.findFirst({
-      where: { externalId },
-    });
-    if (!existing) {
-      this.logger.warn(`No subscription found for external id ${externalId}`);
-      return;
-    }
-    await this.prisma.subscription.update({
-      where: { id: existing.id },
-      data,
-    });
   }
 }

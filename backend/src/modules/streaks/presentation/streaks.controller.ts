@@ -1,26 +1,26 @@
-import { Controller, Get, NotFoundException } from '@nestjs/common';
+import { Controller, Get, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CurrentUser } from '../../../common/decorators/current-user.decorator';
-import { PrismaService } from '../../../infra/prisma/prisma.service';
+import {
+  CharacterRef,
+  CurrentCharacter,
+} from '../../../common/decorators/current-user.decorator';
 import { StreaksService } from '../application/streaks.service';
 
 @ApiTags('streaks')
 @ApiBearerAuth()
 @Controller('streaks')
 export class StreaksController {
-  constructor(
-    private readonly streaks: StreaksService,
-    private readonly prisma: PrismaService,
-  ) {}
+  constructor(private readonly streaks: StreaksService) {}
 
   @Get('me')
   @ApiOperation({ summary: 'Current streak, longest streak, and freezes' })
-  async me(@CurrentUser('userId') userId: string) {
-    const character = await this.prisma.character.findUnique({
-      where: { userId },
-      select: { id: true },
-    });
-    if (!character) throw new NotFoundException('Character not found');
-    return this.streaks.get(character.id);
+  me(@CurrentCharacter() me: CharacterRef) {
+    return this.streaks.get(me.id, me.timezone);
+  }
+
+  @Post('freezes')
+  @ApiOperation({ summary: 'Buy a streak freeze for 40 gold' })
+  buyFreeze(@CurrentCharacter() me: CharacterRef) {
+    return this.streaks.buyFreeze(me.id, me.userId);
   }
 }

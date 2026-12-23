@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   Param,
+  ParseEnumPipe,
   Patch,
   Post,
   Query,
@@ -16,7 +17,10 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { QuestCadence } from '@prisma/client';
-import { CurrentUser } from '../../../common/decorators/current-user.decorator';
+import {
+  CharacterRef,
+  CurrentCharacter,
+} from '../../../common/decorators/current-user.decorator';
 import { QuestsService } from '../application/quests.service';
 import {
   CreateQuestDto,
@@ -34,48 +38,49 @@ export class QuestsController {
   @Post()
   @ApiOperation({ summary: 'Create a quest' })
   create(
-    @CurrentUser('userId') userId: string,
+    @CurrentCharacter() me: CharacterRef,
     @Body() dto: CreateQuestDto,
   ): Promise<QuestResponseDto> {
-    return this.quests.create(userId, dto);
+    return this.quests.create(me, dto);
   }
 
   @Get()
   @ApiOperation({ summary: 'List quests, optionally filtered by cadence' })
   @ApiQuery({ name: 'cadence', enum: QuestCadence, required: false })
   list(
-    @CurrentUser('userId') userId: string,
-    @Query('cadence') cadence?: QuestCadence,
+    @CurrentCharacter() me: CharacterRef,
+    @Query('cadence', new ParseEnumPipe(QuestCadence, { optional: true }))
+    cadence?: QuestCadence,
   ): Promise<QuestResponseDto[]> {
-    return this.quests.list(userId, cadence);
+    return this.quests.list(me, cadence);
   }
 
   @Patch(':id')
   @ApiOperation({ summary: 'Edit a quest' })
   update(
-    @CurrentUser('userId') userId: string,
+    @CurrentCharacter() me: CharacterRef,
     @Param('id') id: string,
     @Body() dto: UpdateQuestDto,
   ): Promise<QuestResponseDto> {
-    return this.quests.update(userId, id, dto);
+    return this.quests.update(me, id, dto);
   }
 
   @Delete(':id')
   @HttpCode(204)
   @ApiOperation({ summary: 'Archive (soft-delete) a quest' })
   async remove(
-    @CurrentUser('userId') userId: string,
+    @CurrentCharacter() me: CharacterRef,
     @Param('id') id: string,
   ): Promise<void> {
-    await this.quests.remove(userId, id);
+    await this.quests.remove(me, id);
   }
 
   @Post(':id/complete')
   @ApiOperation({ summary: 'Complete a quest and collect rewards' })
   complete(
-    @CurrentUser('userId') userId: string,
+    @CurrentCharacter() me: CharacterRef,
     @Param('id') id: string,
   ): Promise<QuestCompletionResultDto> {
-    return this.quests.complete(userId, id);
+    return this.quests.complete(me, id);
   }
 }

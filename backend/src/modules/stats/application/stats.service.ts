@@ -1,22 +1,17 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../infra/prisma/prisma.service';
+import { StreaksService } from '../../streaks/application/streaks.service';
+import { xpByDay } from '../infrastructure/daily-xp.query';
 
 @Injectable()
 export class StatsService {
-  constructor(private readonly prisma: PrismaService) {}
-
-  private async characterId(userId: string): Promise<string> {
-    const c = await this.prisma.character.findUnique({
-      where: { userId },
-      select: { id: true },
-    });
-    if (!c) throw new NotFoundException('Character not found');
-    return c.id;
-  }
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly streaks: StreaksService,
+  ) {}
 
   /** Headline dashboard: totals, completion rate, streak, skill balance. */
-  async dashboard(userId: string) {
-    const characterId = await this.characterId(userId);
+  async dashboard(characterId: string, timezone = 'UTC') {
     const since = new Date(Date.now() - 30 * 86400000);
 
     const [character, completions, activeQuests, skills, streak] =
@@ -29,7 +24,7 @@ export class StatsService {
           where: { characterId, status: 'ACTIVE' },
         }),
         this.prisma.skill.findMany({ where: { characterId } }),
-        this.prisma.streak.findUnique({ where: { characterId } }),
+        this.streaks.get(characterId, timezone),
       ]);
 
     return {
@@ -38,8 +33,8 @@ export class StatsService {
       gold: character.gold,
       questsCompleted30d: completions,
       activeQuests,
-      currentStreak: streak?.current ?? 0,
-      longestStreak: streak?.longest ?? 0,
+      currentStreak: streak.current,
+      longestStreak: streak.longest,
       skillBalance: skills.map((s) => ({
         key: s.key,
         name: s.name,
@@ -50,29 +45,15 @@ export class StatsService {
   }
 
   /** Daily XP time-series for charts over the given window. */
-  async xpSeries(userId: string, days = 30) {
-    const characterId = await this.characterId(userId);
-    const since = new Date(Date.now() - days * 86400000);
-    const completions = await this.prisma.questCompletion.findMany({
-      where: { characterId, completedAt: { gte: since } },
-      select: { xpAwarded: true, completedAt: true },
-    });
-    const buckets = new Map<string, number>();
-    for (const c of completions) {
-      const day = c.completedAt.toISOString().slice(0, 10);
-      buckets.set(day, (buckets.get(day) ?? 0) + c.xpAwarded);
-    }
-    return Array.from(buckets.entries())
-      .map(([date, xp]) => ({ date, xp }))
-      .sort((a, b) => a.date.localeCompare(b.date));
+  xpSeries(characterId: string, days = 30, timezone = 'UTC') {
+    return xpByDay(this.prisma, 'quests', characterId, days, timezone);
   }
 
   /**
    * Life-balance analysis: share of XP per skill, flagging neglected areas.
    * Feeds the "weak area" hints on the dashboard and the AI Coach.
    */
-  async lifeBalance(userId: string) {
-    const characterId = await this.characterId(userId);
+  async lifeBalance(characterId: string) {
     const skills = await this.prisma.skill.findMany({ where: { characterId } });
     const total = skills.reduce((sum, s) => sum + Number(s.totalXp), 0) || 1;
     return skills

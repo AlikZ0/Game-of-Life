@@ -1,4 +1,3 @@
-import { NotFoundException } from '@nestjs/common';
 import { StatsService } from './stats.service';
 
 /**
@@ -32,22 +31,20 @@ describe('StatsService', () => {
       },
       quest: { count: jest.fn().mockResolvedValue(opts.activeQuests ?? 0) },
       skill: { findMany: jest.fn().mockResolvedValue(opts.skills ?? []) },
-      streak: {
-        findUnique: jest.fn().mockResolvedValue(opts.streak ?? null),
-      },
     };
-    return { service: new StatsService(prisma as never), prisma };
+    const streaks = {
+      get: jest
+        .fn()
+        .mockResolvedValue(opts.streak ?? { current: 0, longest: 0 }),
+    };
+    return {
+      service: new StatsService(prisma as never, streaks as never),
+      prisma,
+    };
   }
 
   // ── dashboard ───────────────────────────────────────────
   describe('dashboard', () => {
-    it('throws NotFound when the user has no character', async () => {
-      const { service } = build({ character: null });
-      await expect(service.dashboard('u1')).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
-    });
-
     it('assembles headline totals with a serialized BigInt totalXp', async () => {
       const { service } = build({
         completionsCount: 12,
@@ -55,7 +52,7 @@ describe('StatsService', () => {
         streak: { current: 3, longest: 9 },
         skills: [{ key: 'fitness', name: 'Fitness', level: 2, totalXp: 300n }],
       });
-      const res = await service.dashboard('u1');
+      const res = await service.dashboard('c1');
       expect(res).toMatchObject({
         level: 7,
         totalXp: '4200',
@@ -72,32 +69,9 @@ describe('StatsService', () => {
 
     it('defaults streaks to zero when no streak row exists', async () => {
       const { service } = build({ streak: null });
-      const res = await service.dashboard('u1');
+      const res = await service.dashboard('c1');
       expect(res.currentStreak).toBe(0);
       expect(res.longestStreak).toBe(0);
-    });
-  });
-
-  // ── xpSeries ────────────────────────────────────────────
-  describe('xpSeries', () => {
-    it('buckets XP by day and returns it sorted ascending', async () => {
-      const { service } = build({
-        completions: [
-          { xpAwarded: 30, completedAt: new Date('2026-07-20T09:00:00Z') },
-          { xpAwarded: 20, completedAt: new Date('2026-07-20T18:00:00Z') },
-          { xpAwarded: 50, completedAt: new Date('2026-07-22T10:00:00Z') },
-        ],
-      });
-      const series = await service.xpSeries('u1', 14);
-      expect(series).toEqual([
-        { date: '2026-07-20', xp: 50 },
-        { date: '2026-07-22', xp: 50 },
-      ]);
-    });
-
-    it('is empty when there are no completions', async () => {
-      const { service } = build({ completions: [] });
-      await expect(service.xpSeries('u1')).resolves.toEqual([]);
     });
   });
 
@@ -111,7 +85,7 @@ describe('StatsService', () => {
           { key: 'reading', name: 'Reading', totalXp: 20n }, // 20/1020 < 5%
         ],
       });
-      const balance = await service.lifeBalance('u1');
+      const balance = await service.lifeBalance('c1');
       expect(balance.map((b) => b.key)).toEqual([
         'programming',
         'fitness',
@@ -128,7 +102,7 @@ describe('StatsService', () => {
       const { service } = build({
         skills: [{ key: 'fitness', name: 'Fitness', totalXp: 0n }],
       });
-      const balance = await service.lifeBalance('u1');
+      const balance = await service.lifeBalance('c1');
       expect(balance[0].share).toBe(0);
       expect(balance[0].neglected).toBe(true);
     });

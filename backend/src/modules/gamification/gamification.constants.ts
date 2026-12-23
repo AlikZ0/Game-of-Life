@@ -4,9 +4,10 @@
  */
 export const GAMIFICATION_QUEUE = 'gamification';
 
-export type GamificationJob =
-  | { type: 'evaluate-achievements'; characterId: string }
-  | { type: 'recompute-leaderboard'; guildId: string };
+export type GamificationJob = {
+  type: 'evaluate-achievements';
+  characterId: string;
+};
 
 /**
  * Redis pub/sub channel used to bridge worker-side events back to the API's

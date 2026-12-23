@@ -15,6 +15,22 @@ export class PasswordHasher {
     return argon2.hash(plain, this.options);
   }
 
+  private dummy?: Promise<string>;
+
+  /**
+   * Verify against `hash`, or, when there is none, do the same amount of work
+   * and return false.
+   */
+  async verifyOrDummy(
+    hash: string | null | undefined,
+    plain: string,
+  ): Promise<boolean> {
+    if (hash) return this.verify(hash, plain);
+    this.dummy ??= this.hash('no such account');
+    await this.verify(await this.dummy, plain);
+    return false;
+  }
+
   verify(hash: string, plain: string): Promise<boolean> {
     return argon2.verify(hash, plain);
   }

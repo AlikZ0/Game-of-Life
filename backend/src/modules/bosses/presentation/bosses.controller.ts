@@ -1,14 +1,9 @@
-import {
-  Body,
-  Controller,
-  Get,
-  NotFoundException,
-  Param,
-  Post,
-} from '@nestjs/common';
+import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CurrentUser } from '../../../common/decorators/current-user.decorator';
-import { PrismaService } from '../../../infra/prisma/prisma.service';
+import {
+  CharacterRef,
+  CurrentCharacter,
+} from '../../../common/decorators/current-user.decorator';
 import { BossesService } from '../application/bosses.service';
 import { BossResponseDto, CreateBossDto } from '../application/dto/boss.dto';
 
@@ -16,44 +11,38 @@ import { BossResponseDto, CreateBossDto } from '../application/dto/boss.dto';
 @ApiBearerAuth()
 @Controller('bosses')
 export class BossesController {
-  constructor(
-    private readonly bosses: BossesService,
-    private readonly prisma: PrismaService,
-  ) {}
-
-  private async characterId(userId: string): Promise<string> {
-    const c = await this.prisma.character.findUnique({
-      where: { userId },
-      select: { id: true },
-    });
-    if (!c) throw new NotFoundException('Character not found');
-    return c.id;
-  }
+  constructor(private readonly bosses: BossesService) {}
 
   @Post()
   @ApiOperation({ summary: 'Create a boss from a large goal' })
-  async create(
-    @CurrentUser('userId') userId: string,
+  create(
+    @CurrentCharacter() me: CharacterRef,
     @Body() dto: CreateBossDto,
   ): Promise<BossResponseDto> {
-    return this.bosses.create(await this.characterId(userId), dto);
+    return this.bosses.create(me.id, dto);
   }
 
   @Get()
   @ApiOperation({ summary: 'List the character’s bosses' })
-  async list(@CurrentUser('userId') userId: string) {
-    return this.bosses.list(await this.characterId(userId));
+  list(@CurrentCharacter() me: CharacterRef) {
+    return this.bosses.list(me.id);
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Get a single boss with HP + linked quest count' })
-  async get(@CurrentUser('userId') userId: string, @Param('id') id: string) {
-    return this.bosses.get(await this.characterId(userId), id);
+  get(@CurrentCharacter() me: CharacterRef, @Param('id') id: string) {
+    return this.bosses.get(me.id, id);
   }
 
   @Get(':id/quests')
   @ApiOperation({ summary: 'ACTIVE quests attacking this boss' })
-  async quests(@CurrentUser('userId') userId: string, @Param('id') id: string) {
-    return this.bosses.linkedQuests(await this.characterId(userId), id);
+  quests(@CurrentCharacter() me: CharacterRef, @Param('id') id: string) {
+    return this.bosses.linkedQuests(me.id, id, me.timezone);
+  }
+
+  @Post(':id/abandon')
+  @ApiOperation({ summary: 'Give up on a boss, without penalty' })
+  abandon(@CurrentCharacter() me: CharacterRef, @Param('id') id: string) {
+    return this.bosses.abandon(me.id, id);
   }
 }

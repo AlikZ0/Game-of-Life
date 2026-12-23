@@ -1,4 +1,4 @@
-import { Injectable, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 
@@ -13,11 +13,16 @@ export class RedisService extends Redis implements OnModuleDestroy {
     super({
       host: config.get<string>('redis.host', 'localhost'),
       port: config.get<number>('redis.port', 6379),
+      password: config.get<string>('redis.password'),
       maxRetriesPerRequest: 1,
       enableOfflineQueue: false,
       lazyConnect: true,
     });
+    this.on('error', (err) => this.logger.debug(err.message));
   }
+
+  /** Without a listener ioredis prints every reconnect attempt. */
+  private readonly logger = new Logger(RedisService.name);
 
   /** Ping with a short timeout; returns true only if Redis answers. */
   async isHealthy(): Promise<boolean> {
@@ -31,6 +36,7 @@ export class RedisService extends Redis implements OnModuleDestroy {
   }
 
   async onModuleDestroy(): Promise<void> {
-    await this.quit().catch(() => undefined);
+    if (this.status === 'wait') this.disconnect();
+    else await this.quit().catch(() => undefined);
   }
 }

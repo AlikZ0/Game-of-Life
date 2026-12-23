@@ -1,6 +1,8 @@
 import { AiCoachService } from './ai-coach.service';
 
 describe('AiCoachService.analyze', () => {
+  const me = { id: 'c1', userId: 'u1', timezone: 'UTC' };
+
   function build(opts: {
     premium: boolean;
     llmEnabled: boolean;
@@ -37,7 +39,7 @@ describe('AiCoachService.analyze', () => {
 
   it('does not call the LLM for a free user', async () => {
     const { service, llm } = build({ premium: false, llmEnabled: true });
-    const res = await service.analyze('u1');
+    const res = await service.analyze(me);
     expect(llm.complete).not.toHaveBeenCalled();
     expect(res.premium).toBe(false);
     expect(res.weakAreas).toContain('Fitness');
@@ -45,7 +47,7 @@ describe('AiCoachService.analyze', () => {
 
   it('does not call the LLM when the provider is unconfigured', async () => {
     const { service, llm } = build({ premium: true, llmEnabled: false });
-    await service.analyze('u1');
+    await service.analyze(me);
     expect(llm.complete).not.toHaveBeenCalled();
   });
 
@@ -55,7 +57,7 @@ describe('AiCoachService.analyze', () => {
       llmEnabled: true,
       llmText: 'You are crushing it — keep that 3-day streak alive!',
     });
-    const res = await service.analyze('u1');
+    const res = await service.analyze(me);
     expect(llm.complete).toHaveBeenCalledTimes(1);
     expect(res.summary).toBe(
       'You are crushing it — keep that 3-day streak alive!',
@@ -68,7 +70,7 @@ describe('AiCoachService.analyze', () => {
       llmEnabled: true,
       llmText: undefined,
     });
-    const res = await service.analyze('u1');
+    const res = await service.analyze(me);
     expect(res.summary).toContain('12 quests');
   });
 });

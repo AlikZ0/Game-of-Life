@@ -1,7 +1,6 @@
 import { INestApplication } from '@nestjs/common';
-import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
-import { AppModule } from '../src/app.module';
+import { TestApp } from './support/app';
 
 /**
  * Smoke e2e: boots the full Nest app and hits the public liveness probe.
@@ -12,13 +11,7 @@ describe('App (e2e)', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
-    const moduleRef: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleRef.createNestApplication();
-    // /health is registered without the global API prefix, so we don't set one.
-    await app.init();
+    ({ app } = await TestApp.start());
   });
 
   afterAll(async () => {
@@ -28,14 +21,14 @@ describe('App (e2e)', () => {
   it('GET /health → 200 with a status field', async () => {
     const res = await request(app.getHttpServer()).get('/health');
     expect(res.status).toBe(200);
-    expect(res.body).toHaveProperty('status');
+    expect(res.body.data).toHaveProperty('status');
   });
 
   it('GET /health/ready → reports DB + Redis dependencies', async () => {
     const res = await request(app.getHttpServer()).get('/health/ready');
     expect(res.status).toBe(200);
-    expect(res.body.dependencies).toHaveProperty('db');
-    expect(res.body.dependencies).toHaveProperty('redis');
+    expect(res.body.data.dependencies).toHaveProperty('db');
+    expect(res.body.data.dependencies).toHaveProperty('redis');
   });
 
   it('GET /metrics → Prometheus exposition', async () => {

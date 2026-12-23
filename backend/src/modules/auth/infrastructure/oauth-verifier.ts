@@ -35,10 +35,14 @@ export class OAuthVerifier {
   }
 
   async verifyGoogle(idToken: string): Promise<OAuthProfile> {
+    const audience = this.config.get<string>('oauth.googleClientId');
+    if (!audience) {
+      throw new UnauthorizedException('Google sign-in is not configured');
+    }
     try {
       const ticket = await this.google.verifyIdToken({
         idToken,
-        audience: this.config.get<string>('oauth.googleClientId'),
+        audience,
       });
       const payload = ticket.getPayload();
       if (!payload?.sub || !payload.email) {

@@ -1,6 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, Length, Min } from 'class-validator';
+import {
+  IsInt,
+  IsISO8601,
+  IsOptional,
+  IsString,
+  Length,
+  Max,
+  Min,
+} from 'class-validator';
+import { BOSS_MAX_HP, BOSS_MIN_HP } from '../../../gamification/domain/rewards';
 
 export class CreateBossDto {
   @ApiProperty({ example: 'Ship the App to the App Store' })
@@ -16,30 +25,19 @@ export class CreateBossDto {
 
   @ApiProperty({
     example: 500,
-    description: 'Total HP — sum of expected quest damage',
+    minimum: BOSS_MIN_HP,
+    maximum: BOSS_MAX_HP,
+    description: 'Total HP. The reward follows from it: XP = HP, gold = HP / 2',
   })
   @Type(() => Number)
   @IsInt()
-  @Min(1)
+  @Min(BOSS_MIN_HP)
+  @Max(BOSS_MAX_HP)
   maxHp!: number;
-
-  @ApiPropertyOptional({ default: 500 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  rewardXp?: number;
-
-  @ApiPropertyOptional({ default: 250 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  rewardGold?: number;
 
   @ApiPropertyOptional({ description: 'ISO deadline' })
   @IsOptional()
-  @IsString()
+  @IsISO8601()
   deadline?: string;
 }
 

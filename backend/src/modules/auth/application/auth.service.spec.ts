@@ -1,4 +1,8 @@
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { AuthProvider } from '@prisma/client';
 import { AuthService } from './auth.service';
 
@@ -16,7 +20,8 @@ describe('AuthService', () => {
       userById?: unknown;
       userByProvider?: unknown;
       verifyPassword?: boolean;
-      validRefresh?: { id: string; userId: string } | null;
+      refresh?: Record<string, unknown>;
+      rotated?: boolean;
       oauthProfile?: {
         providerId: string;
         email: string;
@@ -27,32 +32,46 @@ describe('AuthService', () => {
     const users = {
       findByEmail: jest.fn().mockResolvedValue(overrides.userByEmail ?? null),
       findById: jest.fn().mockResolvedValue(overrides.userById ?? null),
-      findByProvider: jest
+      findByIdentity: jest
         .fn()
         .mockResolvedValue(overrides.userByProvider ?? null),
-      create: jest.fn().mockImplementation(({ email, provider, providerId }) =>
+      create: jest.fn().mockImplementation(({ email }) =>
         Promise.resolve({
           id: 'u-new',
           email,
-          provider,
-          providerId,
+          isActive: true,
           character: null,
         }),
       ),
+      linkIdentity: jest
+        .fn()
+        .mockImplementation((user) => Promise.resolve(user)),
       markLoggedIn: jest.fn().mockResolvedValue(undefined),
     };
     const refreshTokens = {
-      findValidByHash: jest
-        .fn()
-        .mockResolvedValue(
-          overrides.validRefresh === undefined ? null : overrides.validRefresh,
-        ),
+      findByHash: jest.fn().mockResolvedValue(
+        overrides.refresh
+          ? {
+              id: 'rt1',
+              userId: 'u1',
+              familyId: 'fam',
+              revokedAt: null,
+              rotatedAt: null,
+              expiresAt: new Date('2099-01-01'),
+              ...overrides.refresh,
+            }
+          : null,
+      ),
+      rotate: jest.fn().mockResolvedValue(overrides.rotated ?? true),
       revoke: jest.fn().mockResolvedValue(undefined),
+      revokeFamily: jest.fn().mockResolvedValue(undefined),
       store: jest.fn().mockResolvedValue(undefined),
     };
     const hasher = {
       hash: jest.fn().mockResolvedValue('hashed-pw'),
-      verify: jest.fn().mockResolvedValue(overrides.verifyPassword ?? true),
+      verifyOrDummy: jest
+        .fn()
+        .mockResolvedValue(overrides.verifyPassword ?? true),
     };
     const tokens = {
       accessTtl: 900,
@@ -109,7 +128,6 @@ describe('AuthService', () => {
         expect.objectContaining({
           email: 'a@b.co',
           passwordHash: 'hashed-pw',
-          provider: AuthProvider.EMAIL,
         }),
       );
       expect(res).toMatchObject({
@@ -128,7 +146,7 @@ describe('AuthService', () => {
   // ── login ───────────────────────────────────────────────
   describe('login', () => {
     it('rejects an unknown email', async () => {
-      const { service } = build({ userByEmail: null });
+      const { service } = build({ userByEmail: null, verifyPassword: false });
       await expect(service.login('x@y.z', 'pw', ctx)).rejects.toBeInstanceOf(
         UnauthorizedException,
       );
@@ -146,64 +164,115 @@ describe('AuthService', () => {
 
     it('issues tokens and stamps last-login on success', async () => {
       const { service, users } = build({
-        userByEmail: { id: 'u1', email: 'x@y.z', passwordHash: 'h' },
+        userByEmail: {
+          id: 'u1',
+          email: 'x@y.z',
+          passwordHash: 'h',
+          isActive: true,
+          character: { id: 'c1' },
+        },
         verifyPassword: true,
       });
       const res = await service.login('x@y.z', 'pw', ctx);
       expect(users.markLoggedIn).toHaveBeenCalledWith('u1');
-      expect(res.accessToken).toBe('access-jwt');
+      expect(res).toMatchObject({
+        accessToken: 'access-jwt',
+        hasCharacter: true,
+        user: { id: 'u1', email: 'x@y.z' },
+      });
+    });
+
+    it('rejects a deactivated account', async () => {
+      const { service } = build({
+        userByEmail: { id: 'u1', passwordHash: 'h', isActive: false },
+      });
+      await expect(service.login('x@y.z', 'pw', ctx)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
     });
   });
 
   // ── refresh rotation (security-critical) ─────────────────
   describe('refresh', () => {
-    it('rejects an unknown/expired refresh token', async () => {
-      const { service } = build({ validRefresh: null });
-      await expect(service.refresh('raw', ctx)).rejects.toBeInstanceOf(
+    const active = {
+      id: 'u1',
+      email: 'x@y.z',
+      isActive: true,
+      character: null,
+    };
+
+    const rejects = async (service: AuthService) =>
+      expect(service.refresh('raw', ctx)).rejects.toBeInstanceOf(
         UnauthorizedException,
       );
+
+    it('rejects an unknown token', async () => {
+      await rejects(build({ userById: active }).service);
     });
 
-    it('rotates: revokes the used token and issues a fresh pair', async () => {
-      const { service, refreshTokens, users } = build({
-        validRefresh: { id: 'rt1', userId: 'u1' },
-        userById: { id: 'u1', email: 'x@y.z', character: null },
+    it('rejects an expired token', async () => {
+      const refresh = { expiresAt: new Date(0) };
+      await rejects(build({ refresh, userById: active }).service);
+    });
+
+    it('swaps the token for a fresh pair of the same family', async () => {
+      const { service, refreshTokens } = build({
+        refresh: {},
+        userById: active,
       });
       const res = await service.refresh('raw', ctx);
-
-      // the presented token is revoked (single-use rotation)
-      expect(refreshTokens.revoke).toHaveBeenCalledWith('rt1');
-      expect(users.findById).toHaveBeenCalledWith('u1');
-      // and a brand-new refresh token is stored
-      expect(refreshTokens.store).toHaveBeenCalledTimes(1);
+      expect(refreshTokens.rotate).toHaveBeenCalledWith(
+        'rt1',
+        expect.objectContaining({ tokenHash: 'refresh-hash', familyId: 'fam' }),
+      );
       expect(res.refreshToken).toBe('raw-refresh');
     });
 
-    it('rejects when the token is valid but the user is gone', async () => {
-      const { service, refreshTokens } = build({
-        validRefresh: { id: 'rt1', userId: 'ghost' },
-        userById: null,
-      });
-      await expect(service.refresh('raw', ctx)).rejects.toBeInstanceOf(
-        UnauthorizedException,
+    it('rejects when a parallel request has used the token first', async () => {
+      await rejects(
+        build({ refresh: {}, userById: active, rotated: false }).service,
       );
-      // still revoked the presented token before bailing
-      expect(refreshTokens.revoke).toHaveBeenCalledWith('rt1');
+    });
+
+    it('ends the session when a spent token shows up later', async () => {
+      const spent = new Date(Date.now() - 60_000);
+      const { service, refreshTokens } = build({
+        refresh: { revokedAt: spent, rotatedAt: spent },
+        userById: active,
+      });
+      await rejects(service);
+      expect(refreshTokens.revokeFamily).toHaveBeenCalledWith('fam');
+    });
+
+    it('keeps the session when a client merely retries at once', async () => {
+      const spent = new Date();
+      const { service, refreshTokens } = build({
+        refresh: { revokedAt: spent, rotatedAt: spent },
+        userById: active,
+      });
+      await rejects(service);
+      expect(refreshTokens.revokeFamily).not.toHaveBeenCalled();
+    });
+
+    it('rejects when the user is gone or deactivated', async () => {
+      for (const userById of [null, { ...active, isActive: false }]) {
+        const { service, refreshTokens } = build({ refresh: {}, userById });
+        await rejects(service);
+        expect(refreshTokens.rotate).not.toHaveBeenCalled();
+      }
     });
   });
 
   // ── logout ──────────────────────────────────────────────
   describe('logout', () => {
     it('revokes a known refresh token', async () => {
-      const { service, refreshTokens } = build({
-        validRefresh: { id: 'rt1', userId: 'u1' },
-      });
+      const { service, refreshTokens } = build({ refresh: {} });
       await service.logout('raw');
       expect(refreshTokens.revoke).toHaveBeenCalledWith('rt1');
     });
 
     it('is a no-op for an unknown token', async () => {
-      const { service, refreshTokens } = build({ validRefresh: null });
+      const { service, refreshTokens } = build();
       await service.logout('raw');
       expect(refreshTokens.revoke).not.toHaveBeenCalled();
     });
@@ -213,7 +282,12 @@ describe('AuthService', () => {
   describe('OAuth sign-in', () => {
     it('reuses an existing provider-linked account without creating', async () => {
       const { service, users } = build({
-        userByProvider: { id: 'u1', email: 'g@lifequest.app', character: null },
+        userByProvider: {
+          id: 'u1',
+          email: 'g@lifequest.app',
+          isActive: true,
+          character: null,
+        },
       });
       await service.loginWithGoogle('idtoken', ctx);
       expect(users.create).not.toHaveBeenCalled();
@@ -234,8 +308,8 @@ describe('AuthService', () => {
       expect(users.create).toHaveBeenCalledWith(
         expect.objectContaining({
           email: 'new@lifequest.app',
-          provider: AuthProvider.GOOGLE,
-          providerId: 'g-9',
+          emailVerified: true,
+          identity: { provider: AuthProvider.GOOGLE, providerId: 'g-9' },
         }),
       );
     });
@@ -246,6 +320,7 @@ describe('AuthService', () => {
         userByEmail: {
           id: 'u-existing',
           email: 'same@lifequest.app',
+          isActive: true,
           character: null,
         },
         oauthProfile: {
@@ -256,21 +331,36 @@ describe('AuthService', () => {
       });
       await service.loginWithGoogle('idtoken', ctx);
       expect(users.create).not.toHaveBeenCalled();
+      expect(users.linkIdentity).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'u-existing' }),
+        { provider: AuthProvider.GOOGLE, providerId: 'g-9' },
+      );
       expect(users.markLoggedIn).toHaveBeenCalledWith('u-existing');
     });
 
-    it('falls back to a private-relay email when Apple omits it', async () => {
+    it('does not link when the provider has not verified the email', async () => {
       const { service, users } = build({
-        userByProvider: null,
+        userByEmail: { id: 'u-existing', email: 'same@lifequest.app' },
+        oauthProfile: {
+          providerId: 'g-9',
+          email: 'same@lifequest.app',
+          emailVerified: false,
+        },
+      });
+      await expect(
+        service.loginWithGoogle('idtoken', ctx),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(users.linkIdentity).not.toHaveBeenCalled();
+    });
+
+    it('asks for an email when a new Apple user shares none', async () => {
+      const { service, users } = build({
         oauthProfile: { providerId: 'a-9', email: '', emailVerified: false },
       });
-      await service.loginWithApple('idtoken', ctx);
-      expect(users.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          email: 'a-9@privaterelay.appleid.com',
-          provider: AuthProvider.APPLE,
-        }),
-      );
+      await expect(
+        service.loginWithApple('idtoken', ctx),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(users.create).not.toHaveBeenCalled();
     });
   });
 });

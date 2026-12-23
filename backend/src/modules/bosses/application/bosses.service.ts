@@ -1,19 +1,28 @@
 import {
+  BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Boss, Difficulty, LedgerReason } from '@prisma/client';
-import { periodKeyFor } from '../../../common/utils/period';
+import { Boss, Difficulty, LedgerReason, Prisma } from '@prisma/client';
+import { lockCharacter } from '../../../infra/prisma/locks';
 import { PrismaService } from '../../../infra/prisma/prisma.service';
-import { CharacterService } from '../../character/application/character.service';
+import {
+  AwardResult,
+  CharacterService,
+} from '../../character/application/character.service';
+import { bossReward, computeReward } from '../../gamification/domain/rewards';
+import { completedQuestIds } from '../../quests/domain/completed-quests';
 import { BossResponseDto, CreateBossDto } from './dto/boss.dto';
 
+const MAX_ACTIVE_BOSSES = 50;
+
 export interface DamageResult {
-  boss: BossResponseDto;
+  damage: number;
   defeated: boolean;
-  rewardXp?: number;
-  rewardGold?: number;
+  /** The defeat reward, when this hit brought the boss down. */
+  award?: AwardResult;
 }
 
 export interface LinkedQuestDto {
@@ -35,6 +44,13 @@ export class BossesService {
     characterId: string,
     dto: CreateBossDto,
   ): Promise<BossResponseDto> {
+    const active = await this.prisma.boss.count({
+      where: { characterId, status: 'ACTIVE' },
+    });
+    if (active >= MAX_ACTIVE_BOSSES) {
+      throw new BadRequestException('Too many active bosses');
+    }
+    const reward = bossReward(dto.maxHp);
     const boss = await this.prisma.boss.create({
       data: {
         characterId,
@@ -42,8 +58,8 @@ export class BossesService {
         description: dto.description,
         maxHp: dto.maxHp,
         currentHp: dto.maxHp,
-        rewardXp: dto.rewardXp ?? 500,
-        rewardGold: dto.rewardGold ?? 250,
+        rewardXp: reward.xp,
+        rewardGold: reward.gold,
         deadline: dto.deadline ? new Date(dto.deadline) : null,
       },
     });
@@ -54,6 +70,7 @@ export class BossesService {
     const bosses = await this.prisma.boss.findMany({
       where: { characterId },
       orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
+      take: 200,
       include: { _count: { select: { quests: true } } },
     });
     return bosses.map((b) => this.toDto(b, b._count.quests));
@@ -77,6 +94,7 @@ export class BossesService {
   async linkedQuests(
     characterId: string,
     bossId: string,
+    timezone = 'UTC',
   ): Promise<LinkedQuestDto[]> {
     const boss = await this.prisma.boss.findUnique({
       where: { id: bossId },
@@ -90,78 +108,94 @@ export class BossesService {
       orderBy: { createdAt: 'desc' },
     });
 
-    return Promise.all(
-      quests.map(async (q) => ({
-        id: q.id,
-        title: q.title,
-        difficulty: q.difficulty,
-        damage: q.damage,
-        completedThisPeriod: Boolean(
-          await this.prisma.questCompletion.findUnique({
-            where: {
-              questId_periodKey: {
-                questId: q.id,
-                periodKey: periodKeyFor(q.cadence),
-              },
-            },
-          }),
-        ),
-      })),
-    );
+    const done = await completedQuestIds(this.prisma, quests, timezone);
+    return quests.map((q) => ({
+      id: q.id,
+      title: q.title,
+      difficulty: q.difficulty,
+      damage: computeReward(q).damage,
+      completedThisPeriod: done.has(q.id),
+    }));
   }
 
-  /**
-   * Apply damage to a boss (called when a linked quest is completed). Runs in a
-   * transaction; on reaching 0 HP the boss is marked defeated and its rewards
-   * are granted to the character.
-   */
-  async applyDamage(
-    characterId: string,
-    bossId: string,
-    damage: number,
-  ): Promise<DamageResult> {
-    const boss = await this.prisma.boss.findUnique({ where: { id: bossId } });
+  /** A quest may only be linked to the player's own, still active boss. */
+  async assertAttackable(characterId: string, bossId: string): Promise<void> {
+    const boss = await this.prisma.boss.findUnique({
+      where: { id: bossId },
+      select: { characterId: true, status: true },
+    });
     if (!boss || boss.characterId !== characterId) {
       throw new NotFoundException('Boss not found');
     }
     if (boss.status !== 'ACTIVE') {
-      return { boss: this.toDto(boss, 0), defeated: false };
+      throw new BadRequestException('Boss is not active');
+    }
+  }
+
+  /** Give up on a boss, without penalty. Its quests stay. */
+  async abandon(characterId: string, id: string): Promise<BossResponseDto> {
+    await this.prisma.$transaction(async (tx) => {
+      await lockCharacter(tx, characterId);
+      const boss = await tx.boss.findUnique({ where: { id } });
+      if (!boss || boss.characterId !== characterId) {
+        throw new NotFoundException('Boss not found');
+      }
+      if (boss.status !== 'ACTIVE') {
+        throw new ConflictException('Boss is not active');
+      }
+      await tx.boss.update({ where: { id }, data: { status: 'ABANDONED' } });
+    });
+    return this.get(characterId, id);
+  }
+
+  /**
+   * Apply damage to a boss as part of the quest-completion transaction, which
+   * already holds the character lock. On reaching 0 HP the boss is marked
+   * defeated and its reward is granted. A boss that is gone or already beaten
+   * takes no damage and doesn't get in the way of the completion.
+   */
+  async applyDamage(
+    tx: Prisma.TransactionClient,
+    characterId: string,
+    bossId: string,
+    damage: number,
+  ): Promise<DamageResult | null> {
+    const boss = await tx.boss.findUnique({ where: { id: bossId } });
+    if (!boss || boss.characterId !== characterId || boss.status !== 'ACTIVE') {
+      return null;
     }
 
-    const newHp = Math.max(0, boss.currentHp - damage);
-    const defeated = newHp === 0;
-
-    const updated = await this.prisma.boss.update({
+    const currentHp = Math.max(0, boss.currentHp - damage);
+    const defeated = currentHp === 0;
+    await tx.boss.update({
       where: { id: bossId },
       data: {
-        currentHp: newHp,
+        currentHp,
         status: defeated ? 'DEFEATED' : 'ACTIVE',
         defeatedAt: defeated ? new Date() : null,
       },
     });
+    if (!defeated) return { damage, defeated };
 
-    if (defeated) {
-      await this.characters.awardRewards({
+    const reward = bossReward(boss.maxHp);
+    const award = await this.characters.awardRewards(
+      {
         characterId,
-        xp: boss.rewardXp,
-        gold: boss.rewardGold,
+        xp: reward.xp,
+        gold: reward.gold,
         reason: LedgerReason.BOSS_REWARD,
         refId: boss.id,
-      });
-      return {
-        boss: this.toDto(updated, 0),
-        defeated: true,
-        rewardXp: boss.rewardXp,
-        rewardGold: boss.rewardGold,
-      };
-    }
-    return { boss: this.toDto(updated, 0), defeated: false };
+      },
+      tx,
+    );
+    return { damage, defeated, award };
   }
 
   private toDto(
     b: Boss | (Boss & Record<string, unknown>),
     linkedQuests: number,
   ): BossResponseDto {
+    const reward = bossReward(b.maxHp);
     return {
       id: b.id,
       name: b.name,
@@ -170,8 +204,8 @@ export class BossesService {
       currentHp: b.currentHp,
       hpFraction: b.maxHp === 0 ? 0 : b.currentHp / b.maxHp,
       status: b.status,
-      rewardXp: b.rewardXp,
-      rewardGold: b.rewardGold,
+      rewardXp: reward.xp,
+      rewardGold: reward.gold,
       deadline: b.deadline,
       linkedQuests,
     };

@@ -1,6 +1,10 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CurrentUser } from '../../../common/decorators/current-user.decorator';
+import {
+  CharacterRef,
+  CurrentCharacter,
+} from '../../../common/decorators/current-user.decorator';
+import { DaysQueryDto } from '../../../common/dto/days-query.dto';
 import { SkillsService } from '../application/skills.service';
 
 @ApiTags('skills')
@@ -13,19 +17,19 @@ export class SkillsController {
   @ApiOperation({
     summary: 'List the character’s skills with levels & progress',
   })
-  list(@CurrentUser('userId') userId: string) {
-    return this.skills.list(userId);
+  list(@CurrentCharacter() me: CharacterRef) {
+    return this.skills.list(me.id);
   }
 
   @Get('heatmap')
   @ApiOperation({ summary: 'Daily skill-XP heatmap for the last N days' })
-  heatmap(@CurrentUser('userId') userId: string, @Query('days') days?: string) {
-    return this.skills.heatmap(userId, days ? Number(days) : undefined);
+  heatmap(@CurrentCharacter() me: CharacterRef, @Query() query: DaysQueryDto) {
+    return this.skills.heatmap(me.id, query.days, me.timezone);
   }
 
   @Get(':key/history')
   @ApiOperation({ summary: 'Recent XP events for a single skill' })
-  history(@CurrentUser('userId') userId: string, @Param('key') key: string) {
-    return this.skills.history(userId, key);
+  history(@CurrentCharacter() me: CharacterRef, @Param('key') key: string) {
+    return this.skills.history(me.id, key);
   }
 }

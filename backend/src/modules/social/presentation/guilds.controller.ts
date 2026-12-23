@@ -1,101 +1,113 @@
-import {
-  Body,
-  Controller,
-  Get,
-  NotFoundException,
-  Param,
-  Post,
-} from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CurrentUser } from '../../../common/decorators/current-user.decorator';
-import { PrismaService } from '../../../infra/prisma/prisma.service';
-import { GuildsService } from '../application/guilds.service';
+import { Throttle } from '@nestjs/throttler';
+import {
+  CharacterRef,
+  CurrentCharacter,
+} from '../../../common/decorators/current-user.decorator';
 import {
   CreateGuildDto,
   CreateGuildMissionDto,
+  GuildListQueryDto,
   GuildMessageDto,
+  JoinByCodeDto,
+  JoinGuildDto,
 } from '../application/dto/guild.dto';
+import { GuildsService } from '../application/guilds.service';
+
+const JOIN_THROTTLE = { default: { limit: 10, ttl: 60_000 } };
+const CHAT_THROTTLE = { default: { limit: 30, ttl: 60_000 } };
 
 @ApiTags('guilds')
 @ApiBearerAuth()
 @Controller('guilds')
 export class GuildsController {
-  constructor(
-    private readonly guilds: GuildsService,
-    private readonly prisma: PrismaService,
-  ) {}
-
-  private async characterId(userId: string): Promise<string> {
-    const c = await this.prisma.character.findUnique({
-      where: { userId },
-      select: { id: true },
-    });
-    if (!c) throw new NotFoundException('Character not found');
-    return c.id;
-  }
+  constructor(private readonly guilds: GuildsService) {}
 
   @Post()
   @ApiOperation({ summary: 'Create a guild (creator becomes LEADER)' })
-  async create(
-    @CurrentUser('userId') userId: string,
-    @Body() dto: CreateGuildDto,
-  ) {
-    return this.guilds.create(await this.characterId(userId), dto);
+  create(@CurrentCharacter() me: CharacterRef, @Body() dto: CreateGuildDto) {
+    return this.guilds.create(me.id, dto);
+  }
+
+  @Get()
+  @ApiOperation({ summary: 'Public guilds, by XP; optional name/tag search' })
+  list(@Query() query: GuildListQueryDto) {
+    return this.guilds.listPublic(query);
+  }
+
+  @Get('me')
+  @ApiOperation({ summary: 'My guild with members and missions, or null' })
+  mine(@CurrentCharacter() me: CharacterRef) {
+    return this.guilds.mine(me.id);
+  }
+
+  @Post('join')
+  @Throttle(JOIN_THROTTLE)
+  @ApiOperation({ summary: 'Join a guild by its invite code' })
+  joinByCode(@CurrentCharacter() me: CharacterRef, @Body() dto: JoinByCodeDto) {
+    return this.guilds.joinByCode(me.id, dto.inviteCode);
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Guild details with members' })
-  async get(@Param('id') id: string) {
-    return this.guilds.get(id);
+  @ApiOperation({ summary: 'Guild card; members also get members + missions' })
+  get(@CurrentCharacter() me: CharacterRef, @Param('id') id: string) {
+    return this.guilds.get(me.id, id);
   }
 
   @Post(':id/join')
-  @ApiOperation({ summary: 'Join a guild' })
-  async join(@CurrentUser('userId') userId: string, @Param('id') id: string) {
-    return this.guilds.join(await this.characterId(userId), id);
+  @Throttle(JOIN_THROTTLE)
+  @ApiOperation({ summary: 'Join a guild; private ones need inviteCode' })
+  join(
+    @CurrentCharacter() me: CharacterRef,
+    @Param('id') id: string,
+    @Body() dto?: JoinGuildDto,
+  ) {
+    return this.guilds.join(me.id, id, dto?.inviteCode);
   }
 
   @Post(':id/leave')
-  @ApiOperation({ summary: 'Leave a guild' })
-  async leave(@CurrentUser('userId') userId: string, @Param('id') id: string) {
-    return this.guilds.leave(await this.characterId(userId), id);
+  @ApiOperation({ summary: 'Leave a guild; a leader hands over first' })
+  leave(@CurrentCharacter() me: CharacterRef, @Param('id') id: string) {
+    return this.guilds.leave(me.id, id);
   }
 
   @Get(':id/leaderboard')
-  @ApiOperation({ summary: 'Members ranked by weekly XP' })
-  async leaderboard(@Param('id') id: string) {
-    return this.guilds.leaderboard(id);
+  @ApiOperation({ summary: 'Members ranked by weekly XP (members only)' })
+  leaderboard(@CurrentCharacter() me: CharacterRef, @Param('id') id: string) {
+    return this.guilds.leaderboard(me.id, id);
   }
 
   @Get(':id/messages')
-  @ApiOperation({ summary: 'Recent guild chat messages' })
-  async messages(@Param('id') id: string) {
-    return this.guilds.messages(id);
+  @ApiOperation({ summary: 'Recent guild chat messages (members only)' })
+  messages(@CurrentCharacter() me: CharacterRef, @Param('id') id: string) {
+    return this.guilds.messages(me.id, id);
   }
 
   @Post(':id/messages')
-  @ApiOperation({ summary: 'Post a message to guild chat' })
-  async postMessage(
-    @CurrentUser('userId') userId: string,
+  @Throttle(CHAT_THROTTLE)
+  @ApiOperation({ summary: 'Post a message to guild chat (members only)' })
+  postMessage(
+    @CurrentCharacter() me: CharacterRef,
     @Param('id') id: string,
     @Body() dto: GuildMessageDto,
   ) {
-    return this.guilds.postMessage(await this.characterId(userId), id, dto);
+    return this.guilds.postMessage(me.id, id, dto);
   }
 
   @Get(':id/missions')
-  @ApiOperation({ summary: 'List guild missions' })
-  async missions(@Param('id') id: string) {
-    return this.guilds.listMissions(id);
+  @ApiOperation({ summary: 'List guild missions (members only)' })
+  missions(@CurrentCharacter() me: CharacterRef, @Param('id') id: string) {
+    return this.guilds.listMissions(me.id, id);
   }
 
   @Post(':id/missions')
   @ApiOperation({ summary: 'Create a guild mission (leader only)' })
-  async createMission(
-    @CurrentUser('userId') userId: string,
+  createMission(
+    @CurrentCharacter() me: CharacterRef,
     @Param('id') id: string,
     @Body() dto: CreateGuildMissionDto,
   ) {
-    return this.guilds.createMission(await this.characterId(userId), id, dto);
+    return this.guilds.createMission(me.id, id, dto);
   }
 }

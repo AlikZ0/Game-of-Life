@@ -1,6 +1,10 @@
 import { Controller, Get, Post } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CurrentUser } from '../../../common/decorators/current-user.decorator';
+import {
+  CharacterRef,
+  CurrentCharacter,
+} from '../../../common/decorators/current-user.decorator';
 import { AiCoachService } from '../application/ai-coach.service';
 
 @ApiTags('ai-coach')
@@ -9,16 +13,18 @@ import { AiCoachService } from '../application/ai-coach.service';
 export class AiCoachController {
   constructor(private readonly coach: AiCoachService) {}
 
+  // Each call may reach a paid LLM.
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Get('analyze')
   @ApiOperation({ summary: 'Analyze habits, weak areas and predict progress' })
-  analyze(@CurrentUser('userId') userId: string) {
-    return this.coach.analyze(userId);
+  analyze(@CurrentCharacter() me: CharacterRef) {
+    return this.coach.analyze(me);
   }
 
   @Post('generate-quests')
   @ApiOperation({ summary: 'Generate personalised quest suggestions' })
-  async generate(@CurrentUser('userId') userId: string) {
-    const analysis = await this.coach.analyze(userId);
+  async generate(@CurrentCharacter() me: CharacterRef) {
+    const analysis = await this.coach.analyze(me);
     return analysis.suggestedQuests;
   }
 }

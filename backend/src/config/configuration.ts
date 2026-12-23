@@ -4,23 +4,29 @@
  */
 export interface AppConfig {
   env: string;
+  /** Which deployment this is (staging, production), for logs. */
+  deployment: string;
   port: number;
   apiPrefix: string;
-  corsOrigins: string[];
+  /** `true` allows any origin; development only. */
+  corsOrigins: string[] | boolean;
   logLevel: string;
+  /** How many reverse proxies in front of the API to trust for client IPs. */
+  trustProxyHops: number;
+  swaggerEnabled: boolean;
+  workerPort: number;
 }
 
 export interface JwtConfig {
   accessSecret: string;
   accessTtl: number;
-  refreshSecret: string;
   refreshTtl: number;
 }
 
 export interface RedisConfig {
   host: string;
   port: number;
-  url: string;
+  password?: string;
 }
 
 export interface OAuthConfig {
@@ -32,12 +38,19 @@ export interface BillingConfig {
   stripeSecretKey?: string;
   stripeWebhookSecret?: string;
   stripePremiumPriceId?: string;
+  stripeSuccessUrl: string;
+  stripeCancelUrl: string;
   /** Apple App Store shared secret for /verifyReceipt. */
   appleSharedSecret?: string;
   /** Android package name + service-account creds for the Publisher API. */
   googlePackageName?: string;
   googleServiceAccountEmail?: string;
   googleServiceAccountKey?: string;
+}
+
+export interface MailConfig {
+  smtpUrl?: string;
+  from: string;
 }
 
 export interface FirebaseConfig {
@@ -59,6 +72,7 @@ export interface Configuration {
   jwt: JwtConfig;
   oauth: OAuthConfig;
   billing: BillingConfig;
+  mail: MailConfig;
   firebase: FirebaseConfig;
   ai: AiConfig;
   throttle: { ttl: number; limit: number };
@@ -66,18 +80,33 @@ export interface Configuration {
 
 const toInt = (v: string | undefined, fallback: number): number => {
   const n = Number(v);
-  return Number.isFinite(n) ? n : fallback;
+  return v !== undefined && v !== '' && Number.isFinite(n) ? n : fallback;
+};
+
+const isProduction = () => process.env.NODE_ENV === 'production';
+
+const corsOrigins = (): string[] | boolean => {
+  const origins = (process.env.CORS_ORIGINS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (origins.includes('*')) return !isProduction();
+  return origins.length ? origins : false;
 };
 
 export default (): Configuration => ({
   app: {
     env: process.env.NODE_ENV ?? 'development',
+    deployment: process.env.APP_ENV || process.env.NODE_ENV || 'development',
     port: toInt(process.env.PORT, 3000),
     apiPrefix: process.env.API_PREFIX ?? 'api/v1',
-    corsOrigins: (process.env.CORS_ORIGINS ?? '*')
-      .split(',')
-      .map((s) => s.trim()),
+    corsOrigins: corsOrigins(),
     logLevel: process.env.LOG_LEVEL ?? 'info',
+    trustProxyHops: toInt(process.env.TRUST_PROXY_HOPS, 0),
+    swaggerEnabled: process.env.SWAGGER_ENABLED
+      ? process.env.SWAGGER_ENABLED === 'true'
+      : !isProduction(),
+    workerPort: toInt(process.env.WORKER_PORT, 9464),
   },
   database: {
     url: process.env.DATABASE_URL ?? '',
@@ -85,12 +114,11 @@ export default (): Configuration => ({
   redis: {
     host: process.env.REDIS_HOST ?? 'localhost',
     port: toInt(process.env.REDIS_PORT, 6379),
-    url: process.env.REDIS_URL ?? 'redis://localhost:6379',
+    password: process.env.REDIS_PASSWORD || undefined,
   },
   jwt: {
-    accessSecret: process.env.JWT_ACCESS_SECRET ?? 'dev-access-secret',
+    accessSecret: process.env.JWT_ACCESS_SECRET ?? '',
     accessTtl: toInt(process.env.JWT_ACCESS_TTL, 900),
-    refreshSecret: process.env.JWT_REFRESH_SECRET ?? 'dev-refresh-secret',
     refreshTtl: toInt(process.env.JWT_REFRESH_TTL, 2592000),
   },
   oauth: {
@@ -101,10 +129,18 @@ export default (): Configuration => ({
     stripeSecretKey: process.env.STRIPE_SECRET_KEY,
     stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
     stripePremiumPriceId: process.env.STRIPE_PREMIUM_PRICE_ID,
+    stripeSuccessUrl:
+      process.env.STRIPE_SUCCESS_URL || 'https://lifequest.app/billing/success',
+    stripeCancelUrl:
+      process.env.STRIPE_CANCEL_URL || 'https://lifequest.app/billing/cancel',
     appleSharedSecret: process.env.APPLE_SHARED_SECRET,
     googlePackageName: process.env.GOOGLE_PLAY_PACKAGE_NAME,
     googleServiceAccountEmail: process.env.GOOGLE_PLAY_SA_EMAIL,
     googleServiceAccountKey: process.env.GOOGLE_PLAY_SA_KEY,
+  },
+  mail: {
+    smtpUrl: process.env.SMTP_URL || undefined,
+    from: process.env.MAIL_FROM || 'Life Quest <no-reply@lifequest.app>',
   },
   firebase: {
     projectId: process.env.FIREBASE_PROJECT_ID,

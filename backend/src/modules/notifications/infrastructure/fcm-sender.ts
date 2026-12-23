@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { JWT } from 'google-auth-library';
 
 export interface FcmMessage {
   title: string;
@@ -7,101 +8,88 @@ export interface FcmMessage {
   data?: Record<string, string>;
 }
 
-// Minimal shape of the bits of firebase-admin messaging we use, so the rest of
-// the code is typed without taking a hard compile-time dependency on the SDK.
-interface Messaging {
-  sendEachForMulticast(message: {
-    tokens: string[];
-    notification: { title: string; body: string };
-    data?: Record<string, string>;
-  }): Promise<{
-    responses: Array<{ success: boolean; error?: { code?: string } }>;
-  }>;
-}
-
-// FCM error codes that mean the token is permanently dead and should be pruned.
-const DEAD_TOKEN_CODES = new Set([
-  'messaging/registration-token-not-registered',
-  'messaging/invalid-registration-token',
-  'messaging/invalid-argument',
-]);
+const FCM_SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
+const TIMEOUT_MS = 10_000;
 
 /**
- * Thin wrapper over Firebase Admin messaging. The SDK is an optional dependency:
- * it is `require`d lazily only when Firebase credentials are configured, so
- * local/CI environments without `firebase-admin` installed (or without creds)
- * simply report `enabled === false` and never touch the module.
+ * Sends pushes through the FCM HTTP v1 API with a service account. Optional:
+ * without the three FIREBASE_* variables `enabled` is false and nothing is sent.
  */
 @Injectable()
 export class FcmSender {
   private readonly logger = new Logger(FcmSender.name);
-  // undefined = not resolved yet, null = resolved but unavailable.
-  private messaging?: Messaging | null;
+  private client?: JWT;
 
   constructor(private readonly config: ConfigService) {}
 
   /** True when Firebase credentials are present in the environment. */
   get enabled(): boolean {
-    return !!this.config.get<string>('firebase.projectId');
+    return ['projectId', 'clientEmail', 'privateKey'].every((key) =>
+      this.config.get<string>(`firebase.${key}`),
+    );
   }
 
   /**
-   * Push a notification to many device tokens at once. Returns the tokens FCM
-   * reported as permanently invalid, so the caller can prune them. A no-op
-   * (empty result) when Firebase is unavailable.
+   * Push a notification to several devices. Returns the tokens FCM reported as
+   * permanently invalid, so the caller can prune them.
    */
   async sendMulticast(
     tokens: string[],
     message: FcmMessage,
   ): Promise<string[]> {
-    if (tokens.length === 0) return [];
-    const messaging = this.resolve();
-    if (!messaging) return [];
-
-    const res = await messaging.sendEachForMulticast({
-      tokens,
-      notification: { title: message.title, body: message.body },
-      data: message.data,
+    if (tokens.length === 0 || !this.enabled) return [];
+    const { token: accessToken } = await this.auth().getAccessToken();
+    const results = await Promise.allSettled(
+      tokens.map((token) => this.sendOne(token, message, accessToken)),
+    );
+    return tokens.filter((_, i) => {
+      const result = results[i];
+      if (result.status === 'fulfilled') return result.value === 'dead';
+      this.logger.warn(`Push not delivered: ${String(result.reason)}`);
+      return false;
     });
-
-    const dead: string[] = [];
-    res.responses.forEach((r, i) => {
-      if (!r.success && r.error?.code && DEAD_TOKEN_CODES.has(r.error.code)) {
-        dead.push(tokens[i]);
-      }
-    });
-    return dead;
   }
 
-  /** Lazily initialise (and cache) the Firebase Admin messaging client. */
-  private resolve(): Messaging | null {
-    if (this.messaging !== undefined) return this.messaging;
-    if (!this.enabled) {
-      this.messaging = null;
-      return null;
-    }
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      const admin = require('firebase-admin');
-      if (!admin.apps.length) {
-        admin.initializeApp({
-          credential: admin.credential.cert({
-            projectId: this.config.get<string>('firebase.projectId'),
-            clientEmail: this.config.get<string>('firebase.clientEmail'),
-            // Env vars store the PEM with literal "\n"; restore real newlines.
-            privateKey: this.config
-              .get<string>('firebase.privateKey')
-              ?.replace(/\\n/g, '\n'),
-          }),
-        });
-      }
-      this.messaging = admin.messaging() as Messaging;
-    } catch (err) {
-      this.logger.warn(
-        `firebase-admin unavailable, push disabled: ${String(err)}`,
-      );
-      this.messaging = null;
-    }
-    return this.messaging;
+  private async sendOne(
+    token: string,
+    message: FcmMessage,
+    accessToken: string | null | undefined,
+  ): Promise<'sent' | 'dead'> {
+    const project = this.config.get<string>('firebase.projectId');
+    const res = await fetch(
+      `https://fcm.googleapis.com/v1/projects/${project}/messages:send`,
+      {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${accessToken}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          message: {
+            token,
+            notification: { title: message.title, body: message.body },
+            data: message.data,
+          },
+        }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      },
+    );
+    if (res.ok) return 'sent';
+    const body = await res.text();
+    // The app was uninstalled or the token replaced.
+    if (res.status === 404 || body.includes('UNREGISTERED')) return 'dead';
+    throw new Error(`FCM answered ${res.status}`);
+  }
+
+  private auth(): JWT {
+    this.client ??= new JWT({
+      email: this.config.get<string>('firebase.clientEmail'),
+      // Env vars store the PEM with literal "\n"; restore real newlines.
+      key: this.config
+        .get<string>('firebase.privateKey')
+        ?.replace(/\\n/g, '\n'),
+      scopes: [FCM_SCOPE],
+    });
+    return this.client;
   }
 }

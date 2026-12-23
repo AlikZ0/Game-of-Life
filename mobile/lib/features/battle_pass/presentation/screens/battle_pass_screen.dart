@@ -247,13 +247,13 @@ class _RewardChip extends StatelessWidget {
         border: Border.all(color: unlocked ? accent : scheme.outline),
       ),
       child: locked
-          ? Icon(Icons.lock_rounded, color: scheme.outline, size: 20)
+          ? Icon(Icons.lock_rounded, color: scheme.onSurfaceVariant, size: 20)
           : Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
                   claimed ? Icons.check_rounded : icon,
-                  color: unlocked ? accent : scheme.outline,
+                  color: unlocked ? accent : scheme.onSurfaceVariant,
                   size: 20,
                 ),
                 const SizedBox(height: 2),

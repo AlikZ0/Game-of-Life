@@ -38,6 +38,12 @@ abstract final class AppTypography {
         letterSpacing: -0.3,
         color: onSurface,
       ),
+      headlineSmall: display.headlineSmall?.copyWith(
+        fontSize: 20,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.2,
+        color: onSurface,
+      ),
       titleLarge: display.titleLarge?.copyWith(
         fontSize: 18,
         fontWeight: FontWeight.w600,

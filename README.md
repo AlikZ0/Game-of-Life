@@ -129,7 +129,7 @@ first run, then start it against the local API:
 cd mobile
 flutter create . --project-name life_quest --platforms=android,ios,web  # one-time: adds android/ios/web
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs                # generates *.freezed.dart / *.g.dart
+dart run build_runner build                # generates *.freezed.dart / *.g.dart
 
 # Quickest look — in a browser:
 flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:3000/api/v1

@@ -97,7 +97,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen>
       body: Stack(
         children: [
           Container(
-            height: 320,
+            height: 248,
             decoration: const BoxDecoration(gradient: AppColors.heroGradient),
           ),
           SafeArea(
@@ -125,7 +125,9 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen>
                       AppSpacing.vMd,
                       Text(
                         l10n.premiumTitle,
-                        style: text.displaySmall?.copyWith(color: Colors.white),
+                        style: text.headlineLarge?.copyWith(
+                          color: Colors.white,
+                        ),
                         textAlign: TextAlign.center,
                       ),
                       AppSpacing.gapXs,

@@ -54,6 +54,7 @@ abstract final class AppTheme {
       onError: Colors.white,
       surface: surface,
       onSurface: onSurface,
+      onSurfaceVariant: onSurfaceMuted,
       surfaceContainerHighest: surfaceHi,
       outline: border,
       outlineVariant: border,
@@ -147,7 +148,14 @@ abstract final class AppTheme {
         backgroundColor: surfaceHi,
         selectedColor: AppColors.accent,
         side: BorderSide(color: border),
-        labelStyle: textTheme.labelMedium,
+        checkmarkColor: Colors.white,
+        labelStyle: textTheme.labelMedium?.copyWith(
+          color: WidgetStateColor.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? Colors.white
+                : onSurfaceMuted,
+          ),
+        ),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.rPill),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,

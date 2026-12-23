@@ -69,7 +69,7 @@ class AchievementTile extends StatelessWidget {
                   showSecret
                       ? Icons.help_outline_rounded
                       : Icons.emoji_events_rounded,
-                  color: unlocked ? color : scheme.outline,
+                  color: unlocked ? color : scheme.onSurfaceVariant,
                   size: 24,
                 ),
               ],

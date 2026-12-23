@@ -9,6 +9,8 @@ analyzer:
     - "lib/generated/**"
     - build/**
     - web/**
+    - android/**
+    - ios/**
 
 linter:
   rules:

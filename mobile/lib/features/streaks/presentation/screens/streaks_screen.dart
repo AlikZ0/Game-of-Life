@@ -181,7 +181,7 @@ class _MilestoneTile extends StatelessWidget {
             ),
             child: Icon(
               reached ? Icons.check_rounded : Icons.lock_outline_rounded,
-              color: reached ? Colors.white : scheme.outline,
+              color: reached ? Colors.white : scheme.onSurfaceVariant,
               size: 20,
             ),
           ),

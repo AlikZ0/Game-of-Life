@@ -1,0 +1,4 @@
+// "Sign in with Google" on iOS. Both values come from the iOS OAuth client
+// in Google Cloud; the scheme is the client id written backwards.
+GOOGLE_IOS_CLIENT_ID = not-configured
+GOOGLE_IOS_URL_SCHEME = app.lifequest.google

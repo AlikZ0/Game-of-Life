@@ -150,6 +150,7 @@ class _QuestEditSheetState extends ConsumerState<QuestEditSheet> {
         AppSpacing.vSm,
         Wrap(
           spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
           children: [
             for (final c in QuestCadence.values)
               ChoiceChip(
@@ -186,12 +187,16 @@ class _QuestEditSheetState extends ConsumerState<QuestEditSheet> {
         AppSpacing.vSm,
         Wrap(
           spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
           children: [
             for (final d in QuestDifficulty.values)
               ChoiceChip(
                 label: Text(l10n.difficulty(d.apiValue)),
                 selected: _difficulty == d,
-                selectedColor: d.color.withValues(alpha: 0.25),
+                selectedColor: Color.alphaBlend(
+                  d.color.withValues(alpha: 0.75),
+                  Colors.black,
+                ),
                 onSelected: (_) => setState(() => _difficulty = d),
               ),
           ],

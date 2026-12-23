@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import 'core/l10n/locale_controller.dart';
 import 'core/router/app_router.dart';
@@ -25,6 +26,11 @@ class LifeQuestApp extends ConsumerWidget {
       darkTheme: AppTheme.dark,
       themeMode: themeMode,
       locale: locale,
+      // Numbers and dates follow the language of the interface.
+      builder: (context, child) {
+        Intl.defaultLocale = Localizations.localeOf(context).toString();
+        return child!;
+      },
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: router,

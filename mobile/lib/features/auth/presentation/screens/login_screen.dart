@@ -69,6 +69,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     return Scaffold(
       body: Stack(
+        fit: StackFit.expand,
         children: [
           const _AuroraBackdrop(),
           SafeArea(

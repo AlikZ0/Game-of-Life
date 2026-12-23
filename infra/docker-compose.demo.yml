@@ -2,7 +2,7 @@
 #  Life Quest — demo: the whole product in the browser, with sample data.
 #
 #    docker compose -f infra/docker-compose.demo.yml up --build
-#    → http://localhost:8080, button "Demo"
+#    → http://localhost:8080, button "Открыть демо" (Try the demo)
 #
 #  Start over with fresh data:   … run --rm seed
 #  Remove everything:            … down -v

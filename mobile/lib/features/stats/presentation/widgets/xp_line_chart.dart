@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/xp_point.dart';
+import 'package:intl/intl.dart';
 import 'package:life_quest/l10n/app_localizations.dart';
 
 /// A smooth XP-over-time area line chart built on fl_chart.
@@ -67,7 +68,7 @@ class XpLineChart extends StatelessWidget {
                   return Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(
-                      '${d.month}/${d.day}',
+                      DateFormat.Md().format(d),
                       style: Theme.of(context).textTheme.labelSmall,
                     ),
                   );

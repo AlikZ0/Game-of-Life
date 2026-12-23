@@ -88,6 +88,7 @@ class _CharacterCreationScreenState
                           ),
                         ],
                       ),
+                      width: double.infinity,
                       child: Column(
                         children: [
                           Container(

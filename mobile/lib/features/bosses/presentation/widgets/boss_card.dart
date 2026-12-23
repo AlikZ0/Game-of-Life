@@ -56,24 +56,21 @@ class BossCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          boss.name,
-                          style: text.titleMedium,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (boss.deadline != null && boss.isActive)
-                        Text(
-                          l10n.countdown(
+                  Text(
+                    boss.name,
+                    style: text.titleMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    boss.deadline != null && boss.isActive
+                        ? l10n.countdown(
                             boss.deadline!.difference(DateTime.now()),
-                          ),
-                          style: text.labelSmall,
-                        ),
-                    ],
+                          )
+                        : '',
+                    style: text.labelSmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   AppSpacing.vMd,
                   HpBar(fraction: boss.hpFraction, height: 14),

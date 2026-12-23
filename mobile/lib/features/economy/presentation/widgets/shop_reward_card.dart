@@ -73,7 +73,10 @@ class ShopRewardCard extends StatelessWidget {
             IconButton(
               onPressed: onDelete,
               tooltip: l10n.delete,
-              icon: Icon(Icons.delete_outline_rounded, color: scheme.outline),
+              icon: Icon(
+                Icons.delete_outline_rounded,
+                color: scheme.onSurfaceVariant,
+              ),
             ),
           FilledButton(
             onPressed: enabled ? onRedeem : null,

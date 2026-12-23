@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:life_quest/l10n/app_localizations.dart';
 
 import '../theme/app_colors.dart';
 
@@ -32,29 +33,15 @@ class LevelBadge extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '$level',
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-              fontSize: size * 0.36,
-              height: 1,
-            ),
-          ),
-          Text(
-            'LVL',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.8),
-              fontWeight: FontWeight.w700,
-              fontSize: size * 0.16,
-              letterSpacing: 1,
-              height: 1.2,
-            ),
-          ),
-        ],
+      child: Text(
+        '$level',
+        semanticsLabel: '${AppLocalizations.of(context).levelLabel} $level',
+        style: TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w800,
+          fontSize: size * 0.42,
+          height: 1,
+        ),
       ),
     );
   }

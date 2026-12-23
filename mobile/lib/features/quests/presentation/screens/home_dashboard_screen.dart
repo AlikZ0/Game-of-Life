@@ -292,9 +292,13 @@ class _QuestList extends StatelessWidget {
         icon: Icons.explore_rounded,
       );
     }
-    final active = quests
-        .where((q) => !q.completedForPeriod && q.dueToday)
-        .toList();
+    // Those that expire tonight go first, then weekly, monthly, one-off.
+    final active = [
+      for (final cadence in QuestCadence.values)
+        ...quests.where(
+          (q) => q.cadence == cadence && !q.completedForPeriod && q.dueToday,
+        ),
+    ];
     final later = quests
         .where((q) => !q.completedForPeriod && !q.dueToday)
         .toList();

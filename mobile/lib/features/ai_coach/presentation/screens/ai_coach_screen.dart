@@ -294,12 +294,20 @@ class _SuggestedQuestCardState extends ConsumerState<_SuggestedQuestCard> {
           AppSpacing.gapXs,
           Row(
             children: [
-              Icon(Icons.repeat_rounded, size: 14, color: scheme.outline),
+              Icon(
+                Icons.repeat_rounded,
+                size: 14,
+                color: scheme.onSurfaceVariant,
+              ),
               const SizedBox(width: 4),
               Text(l10n.cadence(quest.cadence), style: text.labelSmall),
               if (quest.skillKey.isNotEmpty) ...[
                 AppSpacing.hSm,
-                Icon(Icons.auto_graph_rounded, size: 14, color: scheme.outline),
+                Icon(
+                  Icons.auto_graph_rounded,
+                  size: 14,
+                  color: scheme.onSurfaceVariant,
+                ),
                 const SizedBox(width: 4),
                 Text(l10n.skillName(quest.skillKey), style: text.labelSmall),
               ],

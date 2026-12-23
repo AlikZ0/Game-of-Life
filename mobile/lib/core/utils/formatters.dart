@@ -4,8 +4,9 @@ import 'package:intl/intl.dart';
 abstract final class Formatters {
   const Formatters._();
 
-  static final NumberFormat _compact = NumberFormat.compact();
-  static final NumberFormat _decimal = NumberFormat.decimalPattern();
+  // Created on use, so that they follow the current `Intl.defaultLocale`.
+  static NumberFormat get _compact => NumberFormat.compact();
+  static NumberFormat get _decimal => NumberFormat.decimalPattern();
 
   /// `1234` → `1,234`; `1500000` → `1.5M` (compact).
   static String count(num value) => _decimal.format(value);

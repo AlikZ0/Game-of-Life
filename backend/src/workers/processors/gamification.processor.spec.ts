@@ -7,7 +7,10 @@ describe('GamificationProcessor', () => {
     const achievements = {
       evaluate: jest.fn().mockResolvedValue(unlocked),
     };
-    const redis = { publish: jest.fn().mockResolvedValue(1) };
+    const redis = {
+      whenReady: jest.fn(),
+      publish: jest.fn().mockResolvedValue(1),
+    };
     const processor = new GamificationProcessor(
       achievements as never,
       redis as never,

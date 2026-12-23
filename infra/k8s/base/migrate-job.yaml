@@ -1,13 +1,8 @@
 # ============================================================================
 #  Migration Job — runs `prisma migrate deploy` against the target database.
-#  Run this BEFORE rolling out a new API/worker version:
-#      kubectl apply -k overlays/prod
-#      kubectl -n lifequest delete job/migrate --ignore-not-found
-#      kubectl apply -f k8s/base/migrate-job.yaml   # (or via kustomize)
-#      kubectl -n lifequest wait --for=condition=complete job/migrate --timeout=180s
-#
-#  In CI/CD (deploy.yml) this is applied and waited on automatically.
-#  A ttlSecondsAfterFinished cleans the Job up after completion.
+#  It must finish BEFORE a new API/worker version rolls out; deploy.yml applies it
+#  first and waits. By hand: see docs/DEPLOYMENT.md. The Job deletes itself after
+#  ten minutes, so the next release can create it again.
 # ============================================================================
 apiVersion: batch/v1
 kind: Job
@@ -29,6 +24,7 @@ spec:
         app.kubernetes.io/part-of: lifequest
     spec:
       restartPolicy: Never
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 1001
@@ -40,7 +36,7 @@ spec:
         - name: migrate
           # Must match the API image tag being deployed (patched per-overlay).
           image: ghcr.io/lifequest/api:latest
-          command: ["npx", "prisma", "migrate", "deploy"]
+          command: ["node_modules/.bin/prisma", "migrate", "deploy"]
           envFrom:
             - configMapRef:
                 name: lifequest-config

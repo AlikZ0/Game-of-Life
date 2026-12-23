@@ -1,0 +1,8 @@
+.dart_tool
+.flutter-plugins*
+.idea
+build
+android
+ios
+**/*.freezed.dart
+**/*.g.dart

@@ -90,25 +90,44 @@ spec:
         - protocol: TCP
           port: 6379
 ---
-# ── Allow DNS egress for all pods (needed for service discovery) ────────────
+# ── Metrics: Prometheus from the `monitoring` namespace ─────────────────────
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: allow-dns-egress
+  name: allow-prometheus
   labels:
     app.kubernetes.io/part-of: lifequest
 spec:
-  podSelector: {}
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: ["api", "worker"]
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 3000
+        - protocol: TCP
+          port: 9464
+---
+# ── Databases have no business calling out ──────────────────────────────────
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-data-egress
+  labels:
+    app.kubernetes.io/part-of: lifequest
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: ["postgres", "redis"]
   policyTypes:
     - Egress
-  egress:
-    - to:
-        - namespaceSelector: {}
-      ports:
-        - protocol: UDP
-          port: 53
-        - protocol: TCP
-          port: 53
-    # Allow all other egress (DB, Redis, Stripe, Firebase, package registries).
-    # Tighten per-environment if you enumerate external endpoints.
-    - {}

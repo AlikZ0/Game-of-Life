@@ -1,8 +1,7 @@
 # ============================================================================
 #  Redis — cache + BullMQ broker.
-#  Single replica with an emptyDir (ephemeral): the queue is reconstructable
-#  and cache is disposable. For durable queues in prod, use a managed Redis
-#  (ElastiCache / Memorystore) and point REDIS_URL at it.
+#  Single replica with append-only persistence. For high availability use a
+#  managed Redis (ElastiCache / Memorystore) and point REDIS_HOST at it.
 # ============================================================================
 apiVersion: v1
 kind: Service
@@ -40,6 +39,7 @@ spec:
         app.kubernetes.io/name: redis
         app.kubernetes.io/part-of: lifequest
     spec:
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 999
@@ -50,7 +50,23 @@ spec:
       containers:
         - name: redis
           image: redis:7-alpine
-          args: ["redis-server", "--maxmemory-policy", "noeviction"]
+          # Kubernetes expands $(REDIS_PASSWORD); redis-cli reads REDISCLI_AUTH.
+          args:
+            - redis-server
+            - --appendonly
+            - "yes"
+            - --maxmemory-policy
+            - noeviction
+            - --requirepass
+            - $(REDIS_PASSWORD)
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom: &redis-password
+                secretKeyRef:
+                  name: lifequest-secrets
+                  key: REDIS_PASSWORD
+            - name: REDISCLI_AUTH
+              valueFrom: *redis-password
           ports:
             - name: redis
               containerPort: 6379
@@ -81,4 +97,18 @@ spec:
             periodSeconds: 15
       volumes:
         - name: data
-          emptyDir: {}
+          persistentVolumeClaim:
+            claimName: redis-data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: redis-data
+  labels:
+    app.kubernetes.io/name: redis
+    app.kubernetes.io/part-of: lifequest
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi

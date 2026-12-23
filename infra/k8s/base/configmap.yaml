@@ -12,11 +12,11 @@ data:
   NODE_ENV: "production"
   PORT: "3000"
   API_PREFIX: "api/v1"
+  WORKER_PORT: "9464"
 
   # Redis connection (in-cluster Service). Swap for a managed Redis host in prod.
   REDIS_HOST: "redis"
   REDIS_PORT: "6379"
-  REDIS_URL: "redis://redis:6379"
 
   # Token lifetimes (seconds). Secrets themselves come from the Secret object.
   JWT_ACCESS_TTL: "900"
@@ -27,6 +27,9 @@ data:
   THROTTLE_LIMIT: "120"
 
   LOG_LEVEL: "info"
+
+  # One proxy (ingress-nginx) in front of the API; needed for real client IPs.
+  TRUST_PROXY_HOPS: "1"
 
   # Allowed CORS origins (comma-separated). Override per-overlay.
   CORS_ORIGINS: "https://app.lifequest.app"

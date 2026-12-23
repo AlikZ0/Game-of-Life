@@ -24,10 +24,31 @@ export class RedisService extends Redis implements OnModuleDestroy {
   /** Without a listener ioredis prints every reconnect attempt. */
   private readonly logger = new Logger(RedisService.name);
 
+  /**
+   * Resolves once commands can be sent, or after `timeoutMs` at the latest.
+   * Needed because the connection is lazy and nothing is queued before it.
+   */
+  async whenReady(timeoutMs = 2000): Promise<void> {
+    if (this.status === 'ready') return;
+    if (this.status === 'wait' || this.status === 'end') {
+      await this.connect().catch(() => undefined);
+      return;
+    }
+    await new Promise<void>((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        this.off('ready', done);
+        resolve();
+      };
+      const timer = setTimeout(done, timeoutMs);
+      this.once('ready', done);
+    });
+  }
+
   /** Ping with a short timeout; returns true only if Redis answers. */
   async isHealthy(): Promise<boolean> {
     try {
-      if (this.status !== 'ready') await this.connect().catch(() => undefined);
+      await this.whenReady();
       const pong = await this.ping();
       return pong === 'PONG';
     } catch {

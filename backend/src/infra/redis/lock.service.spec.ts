@@ -1,10 +1,9 @@
 import { LockService } from './lock.service';
 
 describe('LockService', () => {
-  function build(setResult: 'OK' | null, status = 'ready') {
+  function build(setResult: 'OK' | null) {
     const redis = {
-      status,
-      connect: jest.fn().mockResolvedValue(undefined),
+      whenReady: jest.fn().mockResolvedValue(undefined),
       set: jest.fn().mockResolvedValue(setResult),
       eval: jest.fn().mockResolvedValue(1),
     };
@@ -23,10 +22,10 @@ describe('LockService', () => {
     await expect(service.acquire('job', 1000)).resolves.toBeNull();
   });
 
-  it('connects first when Redis is not ready', async () => {
-    const { service, redis } = build('OK', 'wait');
+  it('waits for the connection first', async () => {
+    const { service, redis } = build('OK');
     await service.acquire('job', 1000);
-    expect(redis.connect).toHaveBeenCalled();
+    expect(redis.whenReady).toHaveBeenCalled();
   });
 
   it('runs fn and releases when the lock is won', async () => {
@@ -55,7 +54,7 @@ describe('LockService', () => {
   it('treats a Redis error as "lock not acquired"', async () => {
     const redis = {
       status: 'ready',
-      connect: jest.fn(),
+      whenReady: jest.fn(),
       set: jest.fn().mockRejectedValue(new Error('down')),
       eval: jest.fn(),
     };

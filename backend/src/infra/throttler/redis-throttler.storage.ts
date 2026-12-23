@@ -36,7 +36,7 @@ export class RedisThrottlerStorage implements ThrottlerStorage {
 
   increment: Increment = async (key, ttl, limit, blockDuration, name) => {
     try {
-      if (this.redis.status === 'wait') await this.redis.connect();
+      await this.redis.whenReady(200);
       const base = `throttle:{${name}:${key}}`;
       const [totalHits, ttlLeft, blocked, blockLeft] = (await this.redis.eval(
         HIT_SCRIPT,

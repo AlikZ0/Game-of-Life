@@ -1,7 +1,6 @@
 # ============================================================================
 #  Worker — BullMQ background processor (node dist/worker.js).
-#  Same image as the API, different entrypoint. No Service required (it has no
-#  inbound HTTP), but a headless one is included for future metrics scraping.
+#  Same image as the API, different entrypoint. Serves only probes and /metrics.
 # ============================================================================
 apiVersion: apps/v1
 kind: Deployment
@@ -26,6 +25,7 @@ spec:
         app.kubernetes.io/name: worker
         app.kubernetes.io/part-of: lifequest
     spec:
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 1001
@@ -54,12 +54,23 @@ spec:
             limits:
               cpu: "750m"
               memory: "512Mi"
-          # Liveness via a process check — the worker exposes no HTTP port.
+          # The worker's only HTTP server: probes and metrics.
+          ports:
+            - name: metrics
+              containerPort: 9464
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: metrics
+            periodSeconds: 10
+            timeoutSeconds: 3
           livenessProbe:
-            exec:
-              command: ["sh", "-c", "pgrep -f dist/worker.js > /dev/null"]
+            httpGet:
+              path: /health
+              port: metrics
             initialDelaySeconds: 20
-            periodSeconds: 20
+            periodSeconds: 15
+            timeoutSeconds: 3
           volumeMounts:
             - name: tmp
               mountPath: /tmp
@@ -67,7 +78,7 @@ spec:
         - name: tmp
           emptyDir: {}
 ---
-# Optional headless service (metrics / future scraping). No cluster IP.
+# Headless service for metrics scraping.
 apiVersion: v1
 kind: Service
 metadata:

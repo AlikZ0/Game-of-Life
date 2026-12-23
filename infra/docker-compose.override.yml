@@ -3,7 +3,6 @@
 #  Adds developer conveniences on top of the base stack:
 #    - source bind-mounts + hot reload (nest start:dev / worker watch)
 #    - exposed Postgres & Redis ports for local GUI clients
-#    - relaxed restart policy
 #
 #  Docker Compose merges this file automatically:
 #    docker compose up          # base + override (dev)
@@ -14,15 +13,15 @@ services:
   postgres:
     # Expose Postgres to the host for psql / TablePlus / DataGrip.
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
 
   redis:
     # Expose Redis to the host for redis-cli / RedisInsight.
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
 
   api:
-    # Build the deps stage so devDependencies (nest CLI, ts-node) are present.
+    # Build the build stage so devDependencies (nest CLI, ts-node) are present.
     build:
       context: ../backend
       dockerfile: Dockerfile
@@ -30,15 +29,16 @@ services:
     environment:
       NODE_ENV: development
     # Live-reloading dev server. Migrations still run first.
-    command: sh -c "npx prisma migrate deploy && npm run start:dev"
+    command: sh -c "npx prisma generate && npx prisma migrate deploy && npm run start:dev"
     volumes:
       # Bind-mount source for hot reload; keep container node_modules intact.
       - ../backend:/app
       - /app/node_modules
+      - /app/dist
     # Node inspector for debugging (attach on localhost:9229).
     ports:
       - "3000:3000"
-      - "9229:9229"
+      - "127.0.0.1:9229:9229"
 
   worker:
     build:
@@ -48,10 +48,12 @@ services:
     environment:
       NODE_ENV: development
     # Watch-mode worker for hot reload during dev.
-    command: sh -c "npm run start:dev -- worker || node dist/worker.js"
+    command: npm run worker:dev
     volumes:
       - ../backend:/app
       - /app/node_modules
+      # Both containers compile; separate outputs keep them out of each other's way.
+      - /app/dist
 
   nginx:
     # In dev the app is reachable directly on :3000; nginx is optional.

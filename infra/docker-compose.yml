@@ -7,8 +7,10 @@
 #    docker compose up --build
 #
 #  docker-compose.override.yml is auto-merged for dev conveniences
-#  (bind mounts, hot reload, exposed DB port). Use `-f docker-compose.yml`
-#  alone to emulate a production-like run.
+#  (bind mounts, hot reload, exposed ports). Use `-f docker-compose.yml` alone to
+#  emulate a production-like run: it needs a real JWT_ACCESS_SECRET in .env
+#  (openssl rand -hex 32) and publishes only Nginx, on :80.
+#  For a ready-made demo with sample data see docker-compose.demo.yml.
 # ============================================================================
 
 name: lifequest
@@ -65,16 +67,21 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-lifequest}:${POSTGRES_PASSWORD:-lifequest}@postgres:5432/${POSTGRES_DB:-lifequest}?schema=public
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      REDIS_URL: redis://redis:6379
+      REDIS_PASSWORD: ""
+      TRUST_PROXY_HOPS: "1"
     # Apply DB migrations, then boot the API. `migrate deploy` is idempotent.
-    command: sh -c "npx prisma migrate deploy && node dist/main.js"
+    command: sh -c "node_modules/.bin/prisma migrate deploy && exec node dist/main.js"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-    ports:
-      - "3000:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/health/ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 60s
     networks:
       - lifequest-net
 
@@ -92,8 +99,15 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-lifequest}:${POSTGRES_PASSWORD:-lifequest}@postgres:5432/${POSTGRES_DB:-lifequest}?schema=public
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      REDIS_URL: redis://redis:6379
+      REDIS_PASSWORD: ""
+      TRUST_PROXY_HOPS: "1"
     command: ["node", "dist/worker.js"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9464/health/ready"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
     depends_on:
       postgres:
         condition: service_healthy
@@ -101,7 +115,7 @@ services:
         condition: service_healthy
       api:
         # Let the API run migrations first so the worker starts on a ready DB.
-        condition: service_started
+        condition: service_healthy
     networks:
       - lifequest-net
 

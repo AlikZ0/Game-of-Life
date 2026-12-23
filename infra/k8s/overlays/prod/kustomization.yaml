@@ -4,8 +4,7 @@
 #
 #  ⚠️  In prod, prefer a managed Postgres. To use one:
 #      1. Point DATABASE_URL (Secret) at the managed endpoint.
-#      2. Add a `patchesStrategicMerge`/`patches` entry that removes the
-#         in-cluster postgres StatefulSet, or drop it from base for this overlay.
+#      2. Add a `patches` entry with `$patch: delete` for the in-cluster postgres StatefulSet, or drop it from base for this overlay.
 # ============================================================================
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -25,6 +24,7 @@ configMapGenerator:
     behavior: merge
     literals:
       - NODE_ENV=production
+      - APP_ENV=production
       - CORS_ORIGINS=https://app.lifequest.app
       - LOG_LEVEL=info
 

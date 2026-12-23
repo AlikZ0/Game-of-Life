@@ -21,7 +21,6 @@ concurrency:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository_owner }}/api   # ghcr.io/<owner>/api
 
 jobs:
   # ───────────────────────── Build & push image ────────────────────────────
@@ -32,8 +31,7 @@ jobs:
       contents: read
       packages: write
     outputs:
-      image: ${{ steps.meta.outputs.tags }}
-      version: ${{ steps.version.outputs.value }}
+      image: ${{ steps.version.outputs.image }}:${{ steps.version.outputs.value }}
     steps:
       - uses: actions/checkout@v4
 
@@ -44,9 +42,11 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Compute version tag
+      - name: Compute image name and version tag
         id: version
         run: |
+          # Registry paths must be lower case; the owner's name may not be.
+          echo "image=${REGISTRY}/${GITHUB_REPOSITORY_OWNER,,}/api" >> "$GITHUB_OUTPUT"
           if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
             echo "value=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
           else
@@ -57,7 +57,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          images: ${{ steps.version.outputs.image }}
           tags: |
             type=raw,value=${{ steps.version.outputs.value }}
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
@@ -123,35 +123,30 @@ jobs:
       - name: Pin image tag in overlay
         if: steps.kube.outputs.configured == 'true'
         working-directory: ${{ steps.overlay.outputs.path }}
+        env:
+          IMAGE: ${{ needs.build-push.outputs.image }}
         run: |
-          kubectl kustomize --help >/dev/null 2>&1 || true
-          # Set the exact pushed tag for a reproducible rollout.
-          kustomize edit set image \
-            ghcr.io/lifequest/api=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.build-push.outputs.version }} \
-            || echo "kustomize not found; ensure overlays reference the correct tag"
+          kustomize edit set image "ghcr.io/lifequest/api=${IMAGE}"
+          kustomize build . > "$RUNNER_TEMP/release.yaml"
+          grep -q "image: ${IMAGE}" "$RUNNER_TEMP/release.yaml"
+          echo "NS=$(awk '/^  namespace:/{print $2; exit}' "$RUNNER_TEMP/release.yaml")" >> "$GITHUB_ENV"
 
-      # ── 1. Run DB migrations first (idempotent) ──────────────────────────
-      - name: Run migrate Job
+      # ── 1. Everything except the app itself, then migrations ─────────────
+      # The new API and worker must not start on the old schema.
+      - name: Migrate the database
         if: steps.kube.outputs.configured == 'true'
         run: |
-          NS=$(kubectl kustomize ${{ steps.overlay.outputs.path }} | \
-               awk '/^  namespace:/{print $2; exit}')
-          NS=${NS:-lifequest}
-          # Recreate the Job so it re-runs on each deploy.
           kubectl -n "$NS" delete job/migrate --ignore-not-found
-          kubectl apply -k ${{ steps.overlay.outputs.path }} \
-            --selector app.kubernetes.io/name=migrate || true
-          # Apply everything, then wait for the migration to finish.
-          kubectl apply -k ${{ steps.overlay.outputs.path }}
-          kubectl -n "$NS" wait --for=condition=complete job/migrate --timeout=300s
+          kubectl apply -f "$RUNNER_TEMP/release.yaml" \
+            --selector 'app.kubernetes.io/name notin (api, worker)'
+          kubectl -n "$NS" wait --for=condition=complete job/migrate --timeout=300s \
+            || { kubectl -n "$NS" logs job/migrate --tail=100; exit 1; }
 
-      # ── 2. Wait for rollouts ─────────────────────────────────────────────
-      - name: Wait for rollout
+      # ── 2. The app ───────────────────────────────────────────────────────
+      - name: Roll out
         if: steps.kube.outputs.configured == 'true'
         run: |
-          NS=$(kubectl kustomize ${{ steps.overlay.outputs.path }} | \
-               awk '/^  namespace:/{print $2; exit}')
-          NS=${NS:-lifequest}
+          kubectl apply -f "$RUNNER_TEMP/release.yaml"
           kubectl -n "$NS" rollout status deployment/api    --timeout=300s
           kubectl -n "$NS" rollout status deployment/worker --timeout=300s
 

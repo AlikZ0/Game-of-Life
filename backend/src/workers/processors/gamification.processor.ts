@@ -58,6 +58,7 @@ export class GamificationProcessor extends WorkerHost {
       })),
     };
     try {
+      await this.redis.whenReady();
       await this.redis.publish(
         ACHIEVEMENT_UNLOCKED_CHANNEL,
         JSON.stringify(event),

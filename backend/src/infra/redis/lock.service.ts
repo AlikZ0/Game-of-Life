@@ -47,9 +47,7 @@ export class LockService {
   async acquire(key: string, ttlMs: number): Promise<string | null> {
     const token = randomUUID();
     try {
-      if (this.redis.status !== 'ready') {
-        await this.redis.connect().catch(() => undefined);
-      }
+      await this.redis.whenReady();
       const res = await this.redis.set(
         this.redisKey(key),
         token,

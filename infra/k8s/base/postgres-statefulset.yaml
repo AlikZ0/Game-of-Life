@@ -42,11 +42,15 @@ spec:
         app.kubernetes.io/name: postgres
         app.kubernetes.io/part-of: lifequest
     spec:
+      automountServiceAccountToken: false
       securityContext:
         # postgres:16-alpine runs as uid 70; own the data dir.
         runAsUser: 70
         runAsGroup: 70
         fsGroup: 70
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: postgres
           image: postgres:16-alpine
@@ -72,6 +76,11 @@ spec:
             # Store data in a subdir so lost+found doesn't break initdb.
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
+          # Required by the namespace's restricted Pod Security Standard.
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data

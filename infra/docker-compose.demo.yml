@@ -1,0 +1,121 @@
+# ============================================================================
+#  Life Quest — demo: the whole product in the browser, with sample data.
+#
+#    docker compose -f infra/docker-compose.demo.yml up --build
+#    → http://localhost:8080, button "Demo"
+#
+#  Start over with fresh data:   … run --rm seed
+#  Remove everything:            … down -v
+#  Script for the presentation:  docs/DEMO.md
+#
+#  Optional variables: DEMO_LANG (ru | en), DEMO_TIMEZONE (e.g. Europe/Kyiv),
+#  DEMO_PORT, DEMO_BIND (0.0.0.0 opens the demo to your local network).
+#
+#  ⚠️  The demo password is public. Never put this stack on the internet.
+# ============================================================================
+name: lifequest-demo
+
+x-backend: &backend
+  build:
+    context: ../backend
+  image: lifequest/api:demo
+  environment: &env
+    NODE_ENV: production
+    APP_ENV: demo
+    DATABASE_URL: postgresql://demo:demo@postgres:5432/demo?schema=public
+    REDIS_HOST: redis
+    LOG_LEVEL: warn
+    TRUST_PROXY_HOPS: "1"
+    DEMO_LANG: ${DEMO_LANG:-ru}
+    DEMO_TIMEZONE: ${DEMO_TIMEZONE:-UTC}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: demo
+      POSTGRES_DB: demo
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U demo -d demo -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Applies migrations and (re)creates the demo accounts, then exits.
+  seed:
+    <<: *backend
+    environment:
+      <<: *env
+      DEMO_MODE: "true"
+    command:
+      - sh
+      - -c
+      - node_modules/.bin/prisma migrate deploy && node dist/cli/demo-seed.js
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    # A new signing key on every start; sessions survive through refresh tokens.
+    command:
+      - sh
+      - -c
+      - |
+        export JWT_ACCESS_SECRET="$$(node -p 'require("crypto").randomBytes(32).toString("hex")')"
+        exec node dist/main.js
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/health/ready"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    depends_on:
+      redis: { condition: service_healthy }
+      seed: { condition: service_completed_successfully }
+
+  worker:
+    <<: *backend
+    command:
+      - sh
+      - -c
+      - |
+        export JWT_ACCESS_SECRET="$$(node -p 'require("crypto").randomBytes(32).toString("hex")')"
+        exec node dist/worker.js
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9464/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      redis: { condition: service_healthy }
+      seed: { condition: service_completed_successfully }
+
+  web:
+    build:
+      context: ../mobile
+      dockerfile: web.Dockerfile
+      args:
+        DEMO_MODE: "true"
+        DEMO_EMAIL: hero@demo.lifequest.app
+        DEMO_PASSWORD: demo-quest
+    image: lifequest/web:demo
+    volumes:
+      - ./nginx/demo.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "${DEMO_BIND:-127.0.0.1}:${DEMO_PORT:-8080}:80"
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  postgres-data:

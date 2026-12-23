@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -29,11 +31,40 @@ class LifeQuestApp extends ConsumerWidget {
       // Numbers and dates follow the language of the interface.
       builder: (context, child) {
         Intl.defaultLocale = Localizations.localeOf(context).toString();
-        return child!;
+        return _PhoneWidth(child: child!);
       },
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: router,
+    );
+  }
+}
+
+/// Keeps the phone layout in a centred column on tablets and desktops.
+class _PhoneWidth extends StatelessWidget {
+  const _PhoneWidth({required this.child});
+
+  static const double _max = 720;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    // The same tree at every width, so that resizing keeps the open screen.
+    return ColoredBox(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: Center(
+        child: SizedBox(
+          width: math.min(_max, media.size.width),
+          child: MediaQuery(
+            data: media.copyWith(
+              size: Size(math.min(_max, media.size.width), media.size.height),
+            ),
+            child: ClipRect(child: child),
+          ),
+        ),
+      ),
     );
   }
 }

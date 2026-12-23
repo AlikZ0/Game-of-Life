@@ -106,7 +106,7 @@ its origin into `CORS_ORIGINS`.
 
 | What | Where |
 |---|---|
-| Liveness, readiness | `/api/v1/health`, `/api/v1/health/ready`; the worker answers on port 9464 |
+| Liveness, readiness | `/health`, `/health/ready` on port 3000; the worker answers on port 9464 |
 | Metrics | `/metrics` on both; the NetworkPolicy admits the namespace of Prometheus |
 | Logs | JSON on stdout, without tokens and cookies |
 | Scaling | HPA for the API; replicas by hand for the worker |

@@ -260,9 +260,11 @@ Chat messages are sent over REST. The client may send `presence:ping`.
 
 | Path | Notes |
 |------|-------|
-| `GET /api/v1/health` | the process is up |
-| `GET /api/v1/health/ready` | `503` while PostgreSQL or Redis is unreachable |
-| `GET /metrics` | Prometheus, without the prefix; keep it inside the cluster |
+| `GET /health` | the process is up |
+| `GET /health/ready` | `503` while PostgreSQL or Redis is unreachable |
+| `GET /metrics` | Prometheus |
+
+These have no `/api/v1` prefix, and the ingress does not expose them.
 
 By default a client may make 120 requests per minute (`THROTTLE_LIMIT`,
 `THROTTLE_TTL`). Limits are shared by all API replicas through Redis.

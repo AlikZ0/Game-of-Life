@@ -37,8 +37,8 @@ deploy` then boots), the BullMQ **worker**, and **nginx**.
 |-----------|--------------------------------------|
 | API       | http://localhost:3000/api/v1         |
 | Swagger   | http://localhost:3000/docs           |
-| Health    | http://localhost:3000/api/v1/health  |
-| Via Nginx | http://localhost/api/v1/health       |
+| Health    | http://localhost:3000/health/ready   |
+| Via Nginx | http://localhost/healthz             |
 
 The dev override (auto-merged) enables **hot reload** (`npm run start:dev`),
 bind-mounts `../backend`, and exposes Postgres `5432` / Redis `6379` to the host.
@@ -98,7 +98,7 @@ in `k8s/base/configmap.yaml` and secret ones in the Secret documented by
 - **Worker** scales by replica count (BullMQ distributes jobs across
   consumers on the same Redis). Prod defaults to 2; raise for heavier queues.
 - **Rolling updates** with `maxUnavailable: 0` keep the API available during
-  deploys; readiness/startup probes gate traffic until `/api/v1/health` is OK.
+  deploys; readiness/startup probes gate traffic until `/health/ready` is OK.
 - **Redis** is single-writer (`strategy: Recreate`); for durable/HA queues use
   managed Redis and point `REDIS_HOST`, `REDIS_PORT` and `REDIS_PASSWORD` at it.
 - **Postgres**: vertical-scale the managed instance and add read replicas as

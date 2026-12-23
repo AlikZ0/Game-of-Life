@@ -436,7 +436,7 @@ event id) so at-least-once delivery is safe.
   cache hit ratio; visualized in Grafana.
 - **Tracing**: OpenTelemetry spans across HTTP → use case → repo → DB/queue.
 - **Audit**: security-relevant mutations persisted to `AuditLog`.
-- **Health**: `/api/v1/health` (liveness) and readiness probes for DB/Redis.
+- **Health**: `/health` (liveness) and `/health/ready`, readiness probes for DB/Redis.
 
 ---
 
